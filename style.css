@@ -1,19 +1,19 @@
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 1/4: BIẾN MÀU, NỀN NEON AURORA (DARK MODE) & HEADER 3D     === */
+/* === BẮT ĐẦU CSS 1/4: NỀN XANH NGỌC DỊU NHẸ (LIGHT) & AURORA (DARK MODE)    === */
 /* ============================================================================ */
 :root {
-  --bg-page: #f0f4f8;
+  --bg-page: #f4f7f7;
   --text-main: #0f172a;
   --text-muted: #475569;
-  --card-bg: #ffffff;
-  --card-border: #e2e8f0;
-  --card-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  --input-bg: #f8fafc;
-  --input-border: #cbd5e1;
-  --table-head: #f1f5f9;
-  --table-hover: #e2e8f0;
+  --card-bg: rgba(255, 255, 255, 0.72);
+  --card-border: rgba(255, 255, 255, 0.92);
+  --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --input-bg: rgba(255, 255, 255, 0.82);
+  --input-border: rgba(203, 213, 225, 0.85);
+  --table-head: rgba(244, 248, 248, 0.9);
+  --table-hover: rgba(13, 148, 136, 0.06);
   --ring-hole: #ffffff;
-  --hero-grad: linear-gradient(125deg, #065f46 0%, #0d9488 50%, #0284c7 100%);
+  --hero-grad: linear-gradient(125deg, rgba(19, 78, 74, 0.88) 0%, rgba(15, 118, 110, 0.85) 50%, rgba(14, 116, 144, 0.88) 100%);
 }
 
 body.dark-mode {
@@ -44,13 +44,23 @@ body {
   transition: background 0.25s ease, color 0.25s ease;
 }
 
-/* LỚP NỀN PHÁT SÁNG TÍM - HỒNG MAGENTA - XANH DƯƠNG Ở DƯỚI CÙNG (DARK MODE) */
-body.dark-mode::before {
+/* LỚP NỀN SƯƠNG MỜ XANH NGỌC NHẠT RẤT DỊU MẮT CHO GIAO DIỆN SÁNG (LIGHT MODE) */
+body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(45, 212, 191, 0.10) 0%, transparent 52%),
+    radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.10) 0%, transparent 52%),
+    radial-gradient(circle at 50% 55%, rgba(204, 251, 241, 0.18) 0%, transparent 60%),
+    radial-gradient(circle at 85% 88%, rgba(94, 234, 212, 0.10) 0%, transparent 50%),
+    linear-gradient(135deg, #f6f9f9 0%, #f3f8f8 50%, #f4f7fa 100%);
+}
+
+/* LỚP NỀN AURORA NEON CHO GIAO DIỆN TỐI (DARK MODE) */
+body.dark-mode::before {
   background:
     radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.42) 0%, transparent 42%),
     radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.42) 0%, transparent 45%),
@@ -66,14 +76,14 @@ body.dark-mode::before {
   position: relative;
   overflow: hidden;
   background: var(--hero-grad);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-radius: 18px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 20px;
   padding: 16px 20px 14px;
   color: #ffffff;
-  box-shadow: 0 12px 34px rgba(139, 92, 246, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   margin-bottom: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .hero-prism-bg {
@@ -88,7 +98,7 @@ body.dark-mode::before {
   top: -40%;
   width: 60%;
   height: 190%;
-  background: radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.35), rgba(56, 189, 248, 0.28) 45%, transparent 72%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16), rgba(56, 189, 248, 0.14) 45%, transparent 72%);
   transform: rotate(-12deg);
   filter: blur(22px);
 }
@@ -99,11 +109,11 @@ body.dark-mode::before {
   width: 125px;
   height: 125px;
   border-radius: 26px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(236, 72, 153, 0.12));
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.24);
   backdrop-filter: blur(8px);
   transform: rotate(22deg);
-  box-shadow: inset 0 0 28px rgba(236, 72, 153, 0.32);
+  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.18);
   animation: floatPrism 7s ease-in-out infinite;
 }
 .prism-cube-inner {
@@ -113,8 +123,8 @@ body.dark-mode::before {
   width: 85px;
   height: 85px;
   border-radius: 20px;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(168, 85, 247, 0.16));
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(16, 185, 129, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.22);
   transform: rotate(-15deg);
   animation: floatPrism 5s ease-in-out infinite reverse;
 }
@@ -134,19 +144,24 @@ body.dark-mode::before {
 .hero-brand-center {
   text-align: center;
 }
-.greeting-text { font-size: 12px; color: #f9a8d4; font-weight: 700; letter-spacing: 0.3px; }
+.greeting-text { font-size: 12px; color: #ccfbf1; font-weight: 600; letter-spacing: 0.3px; }
+body.dark-mode .greeting-text { color: #f9a8d4; }
 .main-title {
   margin: 3px 0 0;
   font-size: 1.55rem;
   font-weight: 900;
   letter-spacing: 0.6px;
   color: #ffffff;
+  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+}
+body.dark-mode .main-title {
   text-shadow: 0 0 20px rgba(236, 72, 153, 0.75), 0 0 36px rgba(56, 189, 248, 0.6);
 }
 /* === KẾT THÚC CSS 1/4 === */
 
+
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 2/4: HÀNG MENU DƯỚI (TỪ DASHBOARD) & BỘ LỌC ĐA CHỌN       === */
+/* === BẮT ĐẦU CSS 2/4: HÀNG MENU DƯỚI & BỘ LỌC NỔI TRÊN CÙNG (Z-INDEX CAO)   === */
 /* ============================================================================ */
 .hero-bottom-bar {
   position: relative;
@@ -207,7 +222,10 @@ body.dark-mode::before {
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.45);
 }
 
+/* NÂNG TẦNG XẾP LỚP (Z-INDEX) CHO THANH BỘ LỌC ĐỂ KHÔNG BỊ PANEL CHE KHUẤT */
 .global-filter-card {
+  position: relative;
+  z-index: 120;
   background: var(--card-bg); border: 1px solid var(--card-border);
   border-radius: 16px; padding: 11px 16px; margin-bottom: 12px;
   box-shadow: var(--card-shadow);
@@ -227,18 +245,44 @@ body.dark-mode::before {
   padding: 6px 11px; border-radius: 10px; font-size: 12px;
   font-weight: 600; color: var(--text-main); cursor: pointer;
 }
+
+/* KHẮC PHỤC CHỮ TRẮNG TRÊN NỀN TRẮNG CỦA DANH SÁCH <SELECT> KHI BẬT DARK MODE */
+body.dark-mode select,
+body.dark-mode select option {
+  background-color: #13112b !important;
+  color: #f8fafc !important;
+}
+body.dark-mode select option:hover,
+body.dark-mode select option:checked {
+  background-color: #2e2466 !important;
+  color: #38bdf8 !important;
+}
+
 .btn-reset-all {
   background: rgba(239, 68, 68, 0.14); color: #ef4444;
   border: 1px solid rgba(239, 68, 68, 0.35);
   padding: 6px 13px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 
-.multi-dropdown { position: relative; display: inline-block; }
+.multi-dropdown { position: relative; display: inline-block; z-index: 130; }
 .multi-menu {
-  display: none; position: absolute; top: calc(100% + 5px); left: 0; z-index: 999;
-  background: var(--card-bg); border: 1px solid var(--input-border);
-  border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-  width: 230px; max-height: 280px; overflow-y: auto; padding: 8px;
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 9999;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  width: 235px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 8px;
+}
+body.dark-mode .multi-menu {
+  background: #13112b;
+  border-color: rgba(56, 189, 248, 0.45);
 }
 .multi-menu.open { display: block; }
 .multi-actions {
@@ -249,7 +293,7 @@ body.dark-mode::before {
 }
 .multi-item {
   display: flex; align-items: center; gap: 8px;
-  padding: 4px 6px; font-size: 12px; border-radius: 6px; cursor: pointer; color: var(--text-main);
+  padding: 5px 6px; font-size: 12px; border-radius: 6px; cursor: pointer; color: var(--text-main);
 }
 .multi-item:hover { background: var(--table-hover); }
 
@@ -261,7 +305,7 @@ body.dark-mode::before {
 
 
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 3/4: PANEL SOLID (LIGHT) & NEON LIQUID GLASS (DARK MODE)   === */
+/* === BẮT ĐẦU CSS 3/4: PANEL FROSTED GLASS (LIGHT) & NEON GLASS (DARK MODE)  === */
 /* ============================================================================ */
 .kpi-cards-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .kpi-cards-row.kpi-5-cols { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -269,15 +313,14 @@ body.dark-mode::before {
 .kpi-card, .ana-stat-panel {
   position: relative;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 .clickable-card { cursor: pointer; }
@@ -285,208 +328,161 @@ body.dark-mode::before {
   transform: translateY(-3px);
 }
 
-/* 1. CHẾ ĐỘ SÁNG (LIGHT MODE): NỀN GRADIENT TƯƠI SÁNG */
-.card-mint, .p-green { background: linear-gradient(135deg, #00b06b 0%, #059669 100%); }
-.card-blue, .p-blue { background: linear-gradient(135deg, #0284c7 0%, #0066cc 100%); }
-.card-cyan, .p-purple { background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); }
-.card-amber, .p-amber { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
-.card-pink, .p-pink { background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); }
-
-/* 2. CHẾ ĐỘ TỐI (DARK MODE): NEON LIQUID GLASS PHÁT SÁNG NHẸ ĐỒNG BỘ */
-body.dark-mode .kpi-card,
-body.dark-mode .ana-stat-panel {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+/* ============================================================================ */
+/* === 1. GIAO DIỆN SÁNG (LIGHT MODE): TẤM KÍNH MỜ XUYÊN THẤU PASTEL         === */
+/* ============================================================================ */
+.kpi-card, .ana-stat-panel {
+  color: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* Thẻ 1: Xanh Ngọc Neon */
-body.dark-mode .card-mint,
-body.dark-mode .p-green {
+/* Thẻ 1: Kính mờ Xanh Ngọc */
+.card-mint, .p-green {
+  background: radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.22), transparent 60%),
+              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(236, 253, 245, 0.58));
+}
+.card-mint .v-card-main, .p-green .v-card-main { color: #059669 !important; }
+
+/* Thẻ 2: Kính mờ Xanh Biển */
+.card-blue, .p-blue {
+  background: radial-gradient(circle at 88% 18%, rgba(2, 132, 199, 0.22), transparent 60%),
+              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(240, 249, 255, 0.58));
+}
+.card-blue .v-card-main, .p-blue .v-card-main { color: #0284c7 !important; }
+
+/* Thẻ 3: Kính mờ Tím Oải Hương Nhẹ */
+.card-cyan, .p-purple {
+  background: radial-gradient(circle at 88% 18%, rgba(124, 58, 237, 0.18), transparent 60%),
+              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(245, 243, 255, 0.58));
+}
+.card-cyan .v-card-main, .p-purple .v-card-main { color: #6d28d9 !important; }
+
+/* Thẻ 4: Kính mờ Cam Hổ Phách Nhẹ */
+.card-amber, .p-amber {
+  background: radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.22), transparent 60%),
+              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 251, 235, 0.58));
+}
+.card-amber .v-card-main, .p-amber .v-card-main { color: #d97706 !important; }
+
+/* Thẻ 5: Kính mờ Hồng San Hô Nhẹ */
+.card-pink, .p-pink {
+  background: radial-gradient(circle at 88% 18%, rgba(236, 72, 153, 0.18), transparent 60%),
+              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(253, 242, 248, 0.58));
+}
+.card-pink .v-card-main, .p-pink .v-card-main { color: #db2777 !important; }
+
+.v-card-title { font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+.v-card-divider { height: 1px; background: rgba(15, 23, 42, 0.08); width: 100%; }
+.v-card-footer { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #475569; }
+.v-foot-row { display: flex; justify-content: space-between; align-items: center; }
+.v-foot-row b { font-weight: 800; color: #0f172a; }
+
+/* ============================================================================ */
+/* === 2. GIAO DIỆN TỐI (DARK MODE): NEON LIQUID GLASS PHÁT SÁNG              === */
+/* ============================================================================ */
+body.dark-mode .kpi-card,
+body.dark-mode .ana-stat-panel {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+body.dark-mode .v-card-title { color: rgba(255, 255, 255, 0.88); }
+body.dark-mode .v-card-divider { background: rgba(255, 255, 255, 0.18); }
+body.dark-mode .v-card-footer { color: rgba(255, 255, 255, 0.82); }
+body.dark-mode .v-foot-row b { color: #ffffff; }
+
+body.dark-mode .card-mint, body.dark-mode .p-green {
   background: radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.28), transparent 60%),
               linear-gradient(145deg, rgba(10, 48, 38, 0.82), rgba(8, 20, 22, 0.94));
   border: 1px solid rgba(52, 211, 153, 0.55);
   box-shadow: 0 8px 24px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 22px rgba(16, 185, 129, 0.15);
 }
-body.dark-mode .card-mint:hover, body.dark-mode .p-green:hover {
-  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.32), inset 0 0 26px rgba(52, 211, 153, 0.24);
-}
 body.dark-mode .card-mint .v-card-main, body.dark-mode .p-green .v-card-main {
-  color: #6ee7b7 !important;
-  text-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+  color: #6ee7b7 !important; text-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
 }
 
-/* Thẻ 2: Xanh Dương Neon */
-body.dark-mode .card-blue,
-body.dark-mode .p-blue {
+body.dark-mode .card-blue, body.dark-mode .p-blue {
   background: radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.28), transparent 60%),
               linear-gradient(145deg, rgba(14, 38, 76, 0.82), rgba(9, 16, 32, 0.94));
   border: 1px solid rgba(56, 189, 248, 0.55);
   box-shadow: 0 8px 24px rgba(14, 165, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 22px rgba(56, 189, 248, 0.15);
 }
-body.dark-mode .card-blue:hover, body.dark-mode .p-blue:hover {
-  box-shadow: 0 12px 30px rgba(56, 189, 248, 0.32), inset 0 0 26px rgba(56, 189, 248, 0.24);
-}
 body.dark-mode .card-blue .v-card-main, body.dark-mode .p-blue .v-card-main {
-  color: #7dd3fc !important;
-  text-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+  color: #7dd3fc !important; text-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
 }
 
-/* Thẻ 3: Tím Violet Neon */
-body.dark-mode .card-cyan,
-body.dark-mode .p-purple {
+body.dark-mode .card-cyan, body.dark-mode .p-purple {
   background: radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.28), transparent 60%),
               linear-gradient(145deg, rgba(44, 20, 82, 0.82), rgba(16, 12, 34, 0.94));
   border: 1px solid rgba(192, 132, 252, 0.55);
   box-shadow: 0 8px 24px rgba(168, 85, 247, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 22px rgba(168, 85, 247, 0.15);
 }
-body.dark-mode .card-cyan:hover, body.dark-mode .p-purple:hover {
-  box-shadow: 0 12px 30px rgba(168, 85, 247, 0.32), inset 0 0 26px rgba(192, 132, 252, 0.24);
-}
 body.dark-mode .card-cyan .v-card-main, body.dark-mode .p-purple .v-card-main {
-  color: #d8b4fe !important;
-  text-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+  color: #d8b4fe !important; text-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
 }
 
-/* Thẻ 4: Cam Hổ Phách Neon */
-body.dark-mode .card-amber,
-body.dark-mode .p-amber {
+body.dark-mode .card-amber, body.dark-mode .p-amber {
   background: radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.28), transparent 60%),
               linear-gradient(145deg, rgba(68, 30, 14, 0.82), rgba(24, 14, 12, 0.94));
   border: 1px solid rgba(251, 146, 60, 0.55);
   box-shadow: 0 8px 24px rgba(249, 115, 22, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 22px rgba(249, 115, 22, 0.15);
 }
-body.dark-mode .card-amber:hover, body.dark-mode .p-amber:hover {
-  box-shadow: 0 12px 30px rgba(249, 115, 22, 0.32), inset 0 0 26px rgba(251, 146, 60, 0.24);
-}
 body.dark-mode .card-amber .v-card-main, body.dark-mode .p-amber .v-card-main {
-  color: #fdba74 !important;
-  text-shadow: 0 0 16px rgba(249, 115, 22, 0.45);
+  color: #fdba74 !important; text-shadow: 0 0 16px rgba(249, 115, 22, 0.45);
 }
 
-/* Thẻ 5: Hồng Magenta Neon */
-body.dark-mode .card-pink,
-body.dark-mode .p-pink {
+body.dark-mode .card-pink, body.dark-mode .p-pink {
   background: radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.28), transparent 60%),
               linear-gradient(145deg, rgba(68, 16, 44, 0.82), rgba(24, 10, 20, 0.94));
   border: 1px solid rgba(244, 114, 182, 0.55);
   box-shadow: 0 8px 24px rgba(236, 72, 153, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 22px rgba(236, 72, 153, 0.15);
 }
-body.dark-mode .card-pink:hover, body.dark-mode .p-pink:hover {
-  box-shadow: 0 12px 30px rgba(236, 72, 153, 0.32), inset 0 0 26px rgba(244, 114, 182, 0.24);
-}
 body.dark-mode .card-pink .v-card-main, body.dark-mode .p-pink .v-card-main {
-  color: #f9a8d4 !important;
-  text-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
+  color: #f9a8d4 !important; text-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
 }
 
-/* BỐ CỤC NỘI DUNG BÊN TRONG THẺ */
-.v-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.v-card-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
-  margin-bottom: 4px;
-}
-.v-card-main {
-  font-size: 1.72rem;
-  font-weight: 800;
-  color: #ffffff !important;
-  line-height: 1.15;
-  letter-spacing: 0.2px;
-}
-.v-card-icon {
-  font-size: 36px;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.85);
-  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.25));
-  flex-shrink: 0;
-}
-
-.v-card-divider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.18);
-  width: 100%;
-}
-
-.v-card-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.82);
-}
-.v-foot-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.v-foot-row b {
-  font-weight: 700;
-  color: #ffffff;
-}
+/* BỐ CỤC CHUNG BÊN TRONG THẺ */
+.v-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.v-card-main { font-size: 1.72rem; font-weight: 800; line-height: 1.15; letter-spacing: 0.2px; }
+.v-card-icon { font-size: 36px; line-height: 1; flex-shrink: 0; }
 
 /* 4 PANEL TAB PHÂN TÍCH */
-.ana-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+.ana-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+
+/* XÓA BỎ VIỀN DÀY BÊN TRÁI */
+.global-filter-card, .insights-banner, .panel-box {
+  border-left-width: 1px !important;
+  border-left-color: var(--card-border) !important;
+}
+body.dark-mode .global-filter-card, body.dark-mode .insights-banner, body.dark-mode .panel-box {
+  border-left: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
 
 /* KHỐI PHÂN TÍCH CHUYÊN SÂU */
 .insights-banner {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-left: 5px solid #38bdf8;
-  border-radius: 16px;
-  padding: 14px 16px;
-  margin-bottom: 14px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  box-shadow: var(--card-shadow);
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: 16px; padding: 14px 16px; margin-bottom: 14px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; box-shadow: var(--card-shadow);
 }
 .insight-item {
-  background: var(--input-bg);
-  padding: 12px 14px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  border: 1px solid var(--card-border);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
+  background: var(--input-bg); padding: 12px 14px; border-radius: 12px;
+  font-size: 12.5px; line-height: 1.55; border: 1px solid var(--card-border);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
 }
-.insight-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 800;
-}
+.insight-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
 .btn-formula-link {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
+  background: rgba(13, 148, 136, 0.14); color: #0d9488;
+  border: 1px solid rgba(13, 148, 136, 0.35);
+  padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
 }
-.btn-formula-link:hover { background: rgba(56, 189, 248, 0.28); }
+body.dark-mode .btn-formula-link { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
+.btn-formula-link:hover { opacity: 0.85; }
 /* === KẾT THÚC CSS 3/4 === */
 
 
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 4/4: KHUNG KÍNH MỜ FROSTED GLASS XUYÊN SÁNG (DARK MODE)    === */
+/* === BẮT ĐẦU CSS 4A: TẤM KÍNH MỜ FROSTED GLASS (LIGHT & DARK) & MODAL       === */
 /* ============================================================================ */
 .tab-content { display: none; }
 .tab-content.active { display: block; }
@@ -506,13 +502,35 @@ body.dark-mode .card-pink .v-card-main, body.dark-mode .p-pink .v-card-main {
   position: relative;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 14px 16px;
   box-shadow: var(--card-shadow);
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
-/* HIỆU ỨNG KÍNH MỜ XUYÊN THẤU NỀN AURORA TÍM - HỒNG - XANH (CHỈ Ở DARK MODE) */
+/* HIỆU ỨNG TẤM KÍNH MỜ TRONG SUỐT XUYÊN SÁNG CHO GIAO DIỆN SÁNG (LIGHT MODE) */
+.global-filter-card,
+.insights-banner,
+.panel-box {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.48));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(109, 40, 217, 0.08),
+              inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.insight-item,
+.table-scroll,
+.summary-box {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+/* HIỆU ỨNG KÍNH MỜ XUYÊN THẤU NỀN AURORA TÍM - HỒNG - XANH CHO GIAO DIỆN TỐI (DARK MODE) */
 body.dark-mode .global-filter-card,
 body.dark-mode .insights-banner,
 body.dark-mode .panel-box {
@@ -527,7 +545,8 @@ body.dark-mode .panel-box {
 }
 
 body.dark-mode .insight-item,
-body.dark-mode .table-scroll {
+body.dark-mode .table-scroll,
+body.dark-mode .summary-box {
   background: rgba(12, 10, 30, 0.42);
   border-color: rgba(255, 255, 255, 0.14);
 }
@@ -537,22 +556,32 @@ body.dark-mode .styled-table th {
 
 .panel-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13.5px; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
 .chart-container { position: relative; height: 265px; width: 100%; }
-.badge-target { background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; }
-.badge-corr { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; }
+.badge-target { background: rgba(239, 68, 68, 0.16); color: #dc2626; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; }
+.badge-corr { background: rgba(2, 132, 199, 0.14); color: #0284c7; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; }
+body.dark-mode .badge-target { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+body.dark-mode .badge-corr { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
 
 /* MODAL POPUP DRILL-DOWN */
 .modal-backdrop {
   display: none; position: fixed; inset: 0; z-index: 2000;
-  background: rgba(6, 5, 20, 0.74); backdrop-filter: blur(8px);
+  background: rgba(30, 27, 75, 0.45); backdrop-filter: blur(8px);
   align-items: center; justify-content: center; padding: 16px;
+}
+body.dark-mode .modal-backdrop {
+  background: rgba(6, 5, 20, 0.74);
 }
 .modal-backdrop.open { display: flex; }
 .modal-card {
-  background: var(--card-bg); color: var(--text-main);
-  backdrop-filter: blur(22px);
-  border: 1px solid var(--card-border); border-radius: 20px;
+  background: rgba(255, 255, 255, 0.88); color: var(--text-main);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 20px;
   width: 100%; max-width: 880px; max-height: 85vh;
   display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(88, 28, 135, 0.22);
+}
+body.dark-mode .modal-card {
+  background: var(--card-bg);
+  border-color: var(--card-border);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 .modal-head {
@@ -561,16 +590,20 @@ body.dark-mode .styled-table th {
 }
 .modal-head h3 { margin: 0; font-size: 15px; }
 .btn-close-modal {
-  background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: none;
+  background: rgba(239, 68, 68, 0.16); color: #dc2626; border: none;
   width: 30px; height: 30px; border-radius: 8px; font-weight: 800; cursor: pointer;
 }
+body.dark-mode .btn-close-modal { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
 .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .modal-kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .m-stat { background: var(--input-bg); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); }
 .m-stat small { color: var(--text-muted); font-size: 11px; display: block; }
 .m-stat b { font-size: 15px; }
+/* === KẾT THÚC CSS 4A === */
 
-/* TAB NHẬP DỮ LIỆU & BẢNG */
+/* ============================================================================ */
+/* === BẮT ĐẦU CSS 4B: NHẬP DỮ LIỆU, BẢNG & TỐI ƯU HÓA MOBILE TOÀN DIỆN      === */
+/* ============================================================================ */
 .data-grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .desc-text { font-size: 12px; color: var(--text-muted); margin-top: 0; }
 .upload-zone {
@@ -614,7 +647,7 @@ input, select {
   padding: 7px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
 }
 
-.table-scroll { overflow: auto; max-height: 360px; border: 1px solid var(--card-border); border-radius: 10px; }
+.table-scroll { overflow: auto; max-height: 360px; border: 1px solid var(--card-border); border-radius: 10px; -webkit-overflow-scrolling: touch; }
 .mini-preview { max-height: 150px; }
 .styled-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .styled-table th { background: var(--table-head); position: sticky; top: 0; padding: 8px; text-align: left; border-bottom: 1px solid var(--card-border); z-index: 5; color: var(--text-main); }
@@ -623,11 +656,72 @@ input, select {
 .styled-table tbody tr:hover { background: var(--table-hover); }
 .styled-table tfoot td { background: var(--table-head); position: sticky; bottom: 0; border-top: 2px solid var(--card-border); }
 
+/* ============================================================================ */
+/* === TỐI ƯU HÓA GIAO DIỆN TOÀN DIỆN CHO MÁY TÍNH BẢNG & ĐIỆN THOẠI (MOBILE) === */
+/* ============================================================================ */
 @media (max-width: 1200px) {
   .kpi-cards-row.kpi-5-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ana-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
 @media (max-width: 900px) {
-  .kpi-cards-row, .kpi-cards-row.kpi-5-cols, .insights-banner, .dashboard-grid, .data-grid-4, .ana-summary-grid { grid-template-columns: 1fr; }
+  .kpi-cards-row,
+  .kpi-cards-row.kpi-5-cols,
+  .insights-banner,
+  .dashboard-grid,
+  .data-grid-4,
+  .ana-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Ép các khung chia 2 cột inline (What-If, Pareto Hỗ Trợ) xếp dọc 1 cột */
+  #tab-analysis .panel-box > div[style*="grid-template-columns"],
+  #tab-kaizen .panel-box > div[style*="grid-template-columns"],
+  #tab-kaizen .panel-box div[style*="grid-template-columns:1fr 1fr"] {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+  }
 }
-/* === KẾT THÚC CSS 4/4 === */
+
+@media (max-width: 600px) {
+  .app-shell { padding: 8px 10px; }
+
+  /* Header gọn gàng trên điện thoại */
+  .hero-header { padding: 12px 14px; border-radius: 14px; }
+  .hero-top { grid-template-columns: 1fr; gap: 8px; text-align: center; }
+  .main-title { font-size: 1.15rem; }
+  .widget-pill { padding: 5px 10px; justify-content: center; }
+
+  /* Thanh Menu vuốt ngang 1 hàng mượt mà, không bị rớt dòng */
+  .hero-bottom-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .nav-pills-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-pills-row::-webkit-scrollbar { display: none; }
+  .hero-actions-right { justify-content: space-between; width: 100%; }
+  .hero-actions-right .theme-toggle-btn { flex: 1; text-align: center; }
+
+  /* Thẻ KPI & Panel Phân Tích tối ưu cỡ chữ và padding */
+  .kpi-card, .ana-stat-panel { padding: 12px 14px; border-radius: 14px; }
+  .v-card-main { font-size: 1.45rem; }
+  .v-card-icon { font-size: 28px; }
+
+  /* Thanh bộ lọc dễ bấm ngón tay */
+  .filter-controls { flex-direction: column; align-items: stretch; }
+  .filter-chip, .filter-chip-select, .filter-chip-btn, .multi-dropdown, .btn-reset-all {
+    width: 100%;
+    min-height: 36px;
+  }
+  .filter-chip input, .filter-chip select { flex: 1; }
+  .multi-menu { width: 100%; }
+
+  /* Biểu đồ & Popup vừa khít màn hình nhỏ */
+  .chart-container { height: 220px; }
+  .modal-card { max-height: 92vh; border-radius: 14px; }
+  .modal-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+/* === KẾT THÚC CSS 4B === */
+
