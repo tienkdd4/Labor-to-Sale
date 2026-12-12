@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Labor to Sale</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 1A: HEADER PHÁT SÁNG (ĐỒNG HỒ TRÁI - TIÊU ĐỀ GIỮA)      === -->
+<!-- ============================================================================ -->
+<div class="app-shell">
+  <header class="hero-header">
+    <div class="hero-prism-bg" aria-hidden="true">
+      <div class="prism-wave"></div>
+      <div class="prism-cube-outer"></div>
+      <div class="prism-cube-inner"></div>
+    </div>
+
+    <div class="hero-top">
+      <!-- Bên trái: Đồng hồ -->
+      <div class="widget-pill">
+        <span class="widget-icon">📅</span>
+        <div>
+          <div class="widget-bold" id="liveDateText">Chủ Nhật, 13 Th12 2026</div>
+          <div class="widget-sub" id="liveClockText">02:28:00 • Đồng bộ 30s</div>
+        </div>
+      </div>
+
+      <!-- Chính giữa: Chữ LABOR TO SALE phát sáng -->
+      <div class="hero-brand-center">
+        <div class="greeting-text" id="greetingLine">Chào buổi sáng, Quản Lý Sản Xuất</div>
+        <h1 class="main-title">🏭 HỆ THỐNG QUẢN LÝ LABOR TO SALE <span>⚡</span></h1>
+      </div>
+
+      <!-- Bên phải: Thời tiết & Trạng thái đồng bộ -->
+      <div class="widget-pill">
+        <span class="widget-icon">🌤️</span>
+        <div>
+          <div class="widget-bold">28°C • TP.HCM</div>
+          <div class="widget-sub" id="syncStatus">● Sẵn sàng</div>
+        </div>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 1A === -->
+
+
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 1B: HÀNG MENU DƯỚI (BẮT ĐẦU TỪ DASHBOARD) & BỘ LỌC        === -->
+<!-- ============================================================================ -->
+    <div class="hero-bottom-bar">
+      <nav class="nav-pills-row">
+        <button class="nav-btn active" data-tab="tab-dashboard">📊 Dashboard</button>
+        <button class="nav-btn" data-tab="tab-data">📥 Nhập Dữ Liệu</button>
+        <button class="nav-btn" data-tab="tab-analysis">📈 Bảng Phân Tích</button>
+        <button class="nav-btn" data-tab="tab-kaizen">🚀 Kaizen & Action Plan</button>
+      </nav>
+
+      <div class="hero-actions-right">
+        <button type="button" class="theme-toggle-btn" id="btnGlobalFullSync" style="background:linear-gradient(135deg,#10b981,#059669);border-color:rgba(255,255,255,0.45);box-shadow:0 0 18px rgba(16,185,129,0.55);">
+          🔄 Đồng Bộ Toàn Bộ
+        </button>
+        <button type="button" class="theme-toggle-btn" id="btnToggleTheme">🌙 Dark Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TAB 1: DASHBOARD -->
+  <main id="tab-dashboard" class="tab-content active">
+    <div class="global-filter-card">
+      <div class="filter-label">
+        <b>Bộ lọc dữ liệu</b> <span>(Chuyển đổi linh hoạt giữa định mức <b>NET_CT</b> và <b>Cycle Time (C/T)</b>)</span>
+      </div>
+      <div class="filter-controls">
+        <div class="filter-chip">
+          <span>Năm:</span>
+          <input type="number" id="dashYear" value="2026" min="2024" max="2030" style="width:64px;">
+        </div>
+
+        <div class="filter-chip">
+          <span>Tháng Daily:</span>
+          <input type="month" id="dashMonth">
+        </div>
+
+        <div class="multi-dropdown" id="dayMultiWrap">
+          <button type="button" class="filter-chip-btn" id="btnToggleDayDrop">☑️ Tất cả ngày ▾</button>
+          <div class="multi-menu" id="dayCheckList"></div>
+        </div>
+
+        <div class="multi-dropdown" id="weekMultiWrap">
+          <button type="button" class="filter-chip-btn" id="btnToggleWeekDrop">☑️ Tất cả tuần ▾</button>
+          <div class="multi-menu" id="weekCheckList"></div>
+        </div>
+
+        <div class="multi-dropdown" id="monthMultiWrap">
+          <button type="button" class="filter-chip-btn" id="btnToggleMonthDrop">☑️ Tất cả tháng (1-12) ▾</button>
+          <div class="multi-menu" id="monthCheckList"></div>
+        </div>
+
+        <select id="dashProjectFilter" class="filter-chip-select">
+          <option value="ALL">☑️ Tất cả Project</option>
+        </select>
+
+        <div class="filter-chip" style="border-color:#10b981;">
+          <span>⏱️ Chuẩn CT:</span>
+          <select id="dashCtMode" style="border:none;background:transparent;font-weight:800;padding:0;color:#10b981;">
+            <option value="NET_CT" selected>NET_CT (Đã nhân Prod)</option>
+            <option value="CT">Cycle Time (C/T gốc)</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn-reset-all" id="btnResetAllFilters">Xóa lọc</button>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 1B === -->
+
+
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 2A: 5 THẺ KPI SOLID GRADIENT NHƯ HÌNH MẪU                 === -->
+<!-- ============================================================================ -->
+    <div class="kpi-cards-row kpi-5-cols">
+      <!-- Thẻ 1: Labor to Sale -->
+      <div class="kpi-card card-mint clickable-card" onclick="openKpiDrilldown('LTS')">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Labor to Sale (%)</div>
+            <div class="v-card-main" id="kpiLtsPct">0.0%</div>
+          </div>
+          <div class="v-card-icon">📊</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span id="kpiTargetBadge">Target: 7.5%</span><b id="ringLtsTxt">0.0%</b></div>
+          <div class="v-foot-row"><span>Trạng thái</span><b id="kpiLtsDiff">Lệch: 0.0%</b></div>
+        </div>
+      </div>
+
+      <!-- Thẻ 2: Hiệu Suất -->
+      <div class="kpi-card card-blue clickable-card" onclick="openKpiDrilldown('EFF')">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Hiệu Suất (Eff)</div>
+            <div class="v-card-main" id="kpiEffPct">0.0%</div>
+          </div>
+          <div class="v-card-icon">⚡</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span id="kpiStdHoursBadge">Chuẩn: 0.0h</span><b id="ringEffTxt">0.0%</b></div>
+          <div class="v-foot-row"><span>Biến động giờ</span><b id="kpiEffVariance">Chênh: 0.0h</b></div>
+        </div>
+      </div>
+
+      <!-- Thẻ 3: Tổng Doanh Thu -->
+      <div class="kpi-card card-cyan clickable-card" onclick="openKpiDrilldown('SALES')">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Doanh Thu (Sales)</div>
+            <div class="v-card-main" id="kpiTotalSales">$0</div>
+          </div>
+          <div class="v-card-icon">💰</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Kỳ dữ liệu</span><b id="kpiPeriodBadge">Tháng chọn</b></div>
+          <div class="v-foot-row"><span>Tổng Output</span><b id="kpiTotalQty">0 pcs</b></div>
+        </div>
+      </div>
+
+      <!-- Thẻ 4: Chi Phí Direct -->
+      <div class="kpi-card card-amber clickable-card" onclick="openKpiDrilldown('DIRECT')">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Chi Phí Direct</div>
+            <div class="v-card-main" id="kpiDirectCost">$0</div>
+          </div>
+          <div class="v-card-icon">👷</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span id="kpiDirectHours">Thực tế: 0.0h</span><b id="ringDirectTxt">0.0%</b></div>
+          <div class="v-foot-row"><span>Tỷ trọng</span><b id="kpiDirectPctBadge">0.0% Sales</b></div>
+        </div>
+      </div>
+
+      <!-- Thẻ 5: Chi Phí Support -->
+      <div class="kpi-card card-pink clickable-card" onclick="openKpiDrilldown('SUPPORT')">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Chi Phí Support</div>
+            <div class="v-card-main" id="kpiSupportCost">$0</div>
+          </div>
+          <div class="v-card-icon">🛠️</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span id="kpiSupportHours">Hỗ trợ: 0.0h</span><b id="ringSupportTxt">0.0%</b></div>
+          <div class="v-foot-row"><span>Tỷ trọng</span><b id="kpiSupportPctBadge">0.0% Sales</b></div>
+        </div>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 2A === -->
+
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 2B: INSIGHTS CHUYÊN SÂU, 5 BIỂU ĐỒ & POPUP DRILL-DOWN     === -->
+<!-- ============================================================================ -->
+    <div class="insights-banner" id="deepInsightsBox">
+      <div class="insight-item">⏳ Đang tổng hợp phân tích chuyên sâu...</div>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="panel-box">
+        <div class="panel-header">
+          <span>📈 Biểu đồ Labor to Sale Daily (Bấm điểm bất kỳ xem chi tiết)</span>
+          <span class="badge-target" id="lblTargetTop">Target: 7.5%</span>
+        </div>
+        <div class="chart-container"><canvas id="chartDaily"></canvas></div>
+      </section>
+
+      <section class="panel-box">
+        <div class="panel-header">
+          <span>📊 Biểu đồ Labor to Sale Weekly (Theo Tuần)</span>
+        </div>
+        <div class="chart-container"><canvas id="chartWeekly"></canvas></div>
+      </section>
+
+      <section class="panel-box">
+        <div class="panel-header">
+          <span>📅 Biểu đồ Labor to Sale Monthly (12 Tháng)</span>
+        </div>
+        <div class="chart-container"><canvas id="chartMonthly"></canvas></div>
+      </section>
+
+      <section class="panel-box">
+        <div class="panel-header">
+          <span>🔗 Tương Quan Doanh Thu ($) & Chi Phí Nhân Công ($)</span>
+          <span class="badge-corr" id="lblCorrelationStat">r = 0.00</span>
+        </div>
+        <div class="chart-container"><canvas id="chartCorrelation"></canvas></div>
+      </section>
+
+      <section class="panel-box">
+        <div class="panel-header">
+          <span>⏱️ Giờ Chuẩn (<span id="lblCtModeTitle">NET_CT</span>) vs Giờ Thực Tế & Hiệu Suất (%)</span>
+          <span class="badge-corr" id="lblAvgEffBadge">Hiệu suất TB: 0.0%</span>
+        </div>
+        <div class="chart-container"><canvas id="chartEfficiency"></canvas></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="drillModal" onclick="closeDrillModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Chi tiết dữ liệu</h3>
+          <div id="modalSubtitle" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn-mini btn-accent" onclick="jumpToAnalysisTab()">↗ Mở Bảng Phân Tích</button>
+          <button type="button" class="btn-close-modal" onclick="closeDrillModal()">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="modalBodyContent"></div>
+    </div>
+  </div>
+<!-- === KẾT THÚC HTML 2B === -->
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 3A: NHẬP DỮ LIỆU — MASTER DATA & OUTPUT TC01              === -->
+<!-- ============================================================================ -->
+  <section id="tab-data" class="tab-content">
+    <div class="data-grid-4">
+      <div class="panel-box">
+        <h3>1. Nạp File Master Data (4 Sheet)</h3>
+        <p class="desc-text">File gồm 4 tab: <b>Cycle time</b>, <b>Part number</b>, <b>Price</b> và <b>Giá nhân công</b>.</p>
+        <label for="fileMasterInput" class="upload-zone">
+          <span>📘 Chọn file Master Data (.xlsx)</span>
+          <small>Tự động đọc cả 4 sheet (bao gồm CT, NET_CT, Giá NC & Target)</small>
+        </label>
+        <input type="file" id="fileMasterInput" accept=".xlsx,.xls" hidden>
+        <div id="masterPreviewSummary" class="summary-box">Chưa chọn file Master Data.</div>
+        <button class="btn-primary" id="btnUploadMasterToGS">☁️ Nạp Toàn Bộ Master Data (4 Sheet) lên Google Sheet</button>
+      </div>
+
+      <div class="panel-box">
+        <h3>2. Nạp File Output (HCM TC01)</h3>
+        <p class="desc-text">Bỏ qua 3 hàng trống đầu. Quy đổi <b>Time &lt; 06:00 → Date - 1</b> & chống trùng.</p>
+        <label for="fileOutputInput" class="upload-zone upload-green">
+          <span>📗 Chọn file Output Production Reporting (.xlsx)</span>
+          <small>Khóa chống trùng: WO-# + WO-Pos + Date + Time</small>
+        </label>
+        <input type="file" id="fileOutputInput" accept=".xlsx,.xls,.csv" hidden>
+        <div id="uploadPreviewSummary" class="summary-box">Chưa chọn file Output.</div>
+        <div class="table-scroll mini-preview">
+          <table class="styled-table">
+            <thead><tr><th>Ngày SX</th><th>Dòng</th><th>Output</th><th>Doanh thu</th></tr></thead>
+            <tbody id="tbodyOutputPreview"></tbody>
+          </table>
+        </div>
+        <button class="btn-primary" id="btnUploadOutputToGS" style="margin-top:8px;">☁️ Đẩy Output mới lên Google Sheet</button>
+      </div>
+<!-- === KẾT THÚC HTML 3A === -->
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 3B: BẢNG GIÁ NHÂN CÔNG, TARGET & DỌN DẸP DATABASE         === -->
+<!-- ============================================================================ -->
+      <div class="panel-box">
+        <div class="panel-header" style="margin-bottom:4px;">
+          <h3>3. Bảng Giá Nhân Công & Target (%)</h3>
+          <span style="font-size:11px;opacity:0.7;">Tự cập nhật từ Master Data</span>
+        </div>
+        <p class="desc-text">Thêm/sửa nhanh từng tháng hoặc xóa dòng không dùng:</p>
+
+        <div class="inline-add-bar">
+          <input type="number" id="inRtYear" value="2026" min="2024" max="2035" style="width:66px;">
+          <select id="inRtMonth" style="width:66px;">
+            <option value="Jan">Jan</option><option value="Feb">Feb</option><option value="Mar">Mar</option>
+            <option value="Apr">Apr</option><option value="May">May</option><option value="Jun">Jun</option>
+            <option value="Jul">Jul</option><option value="Aug">Aug</option><option value="Sep">Sep</option>
+            <option value="Oct">Oct</option><option value="Nov">Nov</option><option value="Dec" selected>Dec</option>
+          </select>
+          <input type="number" id="inRtRate" value="3.5" step="0.1" style="width:66px;" placeholder="Giá ($)">
+          <input type="number" id="inRtTarget" value="7.5" step="0.1" style="width:66px;" placeholder="Target %">
+          <button class="btn-mini btn-accent" id="btnAddRateTarget">+ Lưu</button>
+        </div>
+
+        <div class="table-scroll mini-preview" style="max-height:175px;">
+          <table class="styled-table">
+            <thead>
+              <tr><th>Năm</th><th>Tháng</th><th>Giá NC ($)</th><th>Target %</th><th>Xóa</th></tr>
+            </thead>
+            <tbody id="tbodyRateTarget"></tbody>
+          </table>
+        </div>
+        <button class="btn-primary" id="btnSyncRateTargetToGS" style="margin-top:8px;">☁️ Đồng bộ Giá & Target lên Sheet</button>
+      </div>
+
+      <div class="panel-box">
+        <h3>4. Kết Nối & Dọn Dẹp Dữ Liệu Cũ</h3>
+        <div class="form-group">
+          <label>URL Google Apps Script Web App (/exec):</label>
+          <input type="text" id="cfgUrlGas" placeholder="Dán link /exec tại đây...">
+        </div>
+        <button class="btn-primary" id="btnSaveAndSync" style="margin-bottom:10px;">🔄 Lưu URL & Đồng bộ Database</button>
+
+        <div class="danger-zone">
+          <div class="danger-title">🗑️ Xóa dữ liệu cũ (Trên Web & Google Sheet):</div>
+          <div class="danger-grid">
+            <button class="btn-danger-outline" onclick="clearDatabaseSection('OUTPUT')">Xóa Lịch sử Output</button>
+            <button class="btn-danger-outline" onclick="clearDatabaseSection('MASTER')">Xóa Master Data</button>
+            <button class="btn-danger-outline" onclick="clearDatabaseSection('RATE_TARGET')">Xóa Giá NC & Target</button>
+            <button class="btn-danger-outline" onclick="clearDatabaseSection('LABOR_SYNC')">Xóa Sync Giờ công</button>
+          </div>
+          <button class="btn-danger-full" onclick="clearDatabaseSection('ALL')">⚠️ XÓA TẤT CẢ DỮ LIỆU (RESET TOÀN BỘ)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+<!-- === KẾT THÚC HTML 3B === -->
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 4A: TAB PHÂN TÍCH — BỘ LỌC & 4 PANEL CÓ DRILL-DOWN        === -->
+<!-- ============================================================================ -->
+  <section id="tab-analysis" class="tab-content">
+    <div class="global-filter-card" style="border-left: 4px solid #10b981;">
+      <div class="filter-label">
+        <b>🔎 Bộ lọc Phân tích & Tracking Tiến độ</b> <span>(Lọc đồng thời 4 Panel chỉ số, Bảng Hỗ trợ, Action Plan và Bảng Phân tích ngày — <b>Bấm vào từng Panel để xem công thức & chi tiết</b>)</span>
+      </div>
+      <div class="filter-controls">
+        <div class="filter-chip">
+          <span>Từ ngày:</span>
+          <input type="date" id="anaDateFrom">
+        </div>
+        <div class="filter-chip">
+          <span>Đến ngày:</span>
+          <input type="date" id="anaDateTo">
+        </div>
+        <select id="anaProjectFilter" class="filter-chip-select">
+          <option value="ALL">☑️ Tất cả Project</option>
+        </select>
+        <select id="anaStatusFilter" class="filter-chip-select">
+          <option value="ALL">📊 Tất cả ngày SX</option>
+          <option value="OVER">🚨 Chỉ ngày vượt Target</option>
+          <option value="PASS">✅ Chỉ ngày đạt Target</option>
+        </select>
+        <div class="filter-chip">
+          <span>🔍 Tìm kiếm:</span>
+          <input type="text" id="anaSearchInput" placeholder="Ghi chú hỗ trợ, PIC..." style="width:145px;">
+        </div>
+        <button type="button" class="btn-reset-all" id="btnResetAnaFilter">Xóa lọc</button>
+        <button type="button" class="btn-mini btn-accent" id="btnExportExcel" style="margin-left:auto;">⬇️ Xuất Excel Database</button>
+      </div>
+    </div>
+
+    <div class="ana-summary-grid">
+      <!-- Panel 1: Ngày Đạt Target -->
+      <div class="ana-stat-panel p-green clickable-card" onclick="openAnalysisPanelDetail('TARGET_DAYS')" title="Bấm xem công thức tính & danh sách ngày đạt / vượt Target">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Ngày Đạt Target <span style="font-size:10.5px;opacity:0.85;">📐 Chi tiết</span></div>
+            <div class="v-card-main" id="anaPassDaysVal">0 / 0 ngày</div>
+          </div>
+          <div class="v-card-icon">📅</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Tỷ lệ đạt chuẩn</span><b id="anaPassRateBadge">0.0%</b></div>
+          <div class="v-foot-row"><span>Labor/Sale TB</span><b id="anaAvgLtsDesc">0.0%</b></div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Sales & Chi Phí NC -->
+      <div class="ana-stat-panel p-blue clickable-card" onclick="openAnalysisPanelDetail('SALES_COST')" title="Bấm xem công thức tính Doanh thu & Chi phí Nhân công">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Sales & Chi Phí NC <span style="font-size:10.5px;opacity:0.85;">📐 Chi tiết</span></div>
+            <div class="v-card-main" id="anaSalesCostVal">$0 / $0</div>
+          </div>
+          <div class="v-card-icon">💰</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Tổng giờ công</span><b id="anaNetMarginDesc">Direct: 0h • Sup: 0h</b></div>
+        </div>
+      </div>
+
+      <!-- Panel 3: Giờ Chuẩn vs Direct -->
+      <div class="ana-stat-panel p-purple clickable-card" onclick="openAnalysisPanelDetail('STD_VS_DIR')" title="Bấm xem công thức tính Giờ Chuẩn (CT) vs Giờ Direct & Hiệu Suất">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Giờ Chuẩn vs Direct <span style="font-size:10.5px;opacity:0.85;">📐 Chi tiết</span></div>
+            <div class="v-card-main" id="anaHoursDiffVal">0.0h / 0.0h</div>
+          </div>
+          <div class="v-card-icon">⏱️</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Hiệu suất TB</span><b id="anaEffAvgBadge">Eff: 0.0%</b></div>
+          <div class="v-foot-row"><span>Chênh lệch</span><b id="anaHoursLostDesc">0.0h</b></div>
+        </div>
+      </div>
+
+      <!-- Panel 4: Hỗ Trợ / Rework -->
+      <div class="ana-stat-panel p-amber clickable-card" onclick="openAnalysisPanelDetail('SUPPORT_REWORK')" title="Bấm xem công thức tính Chi phí & OPs Hỗ trợ / Rework">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Hỗ Trợ / Rework <span style="font-size:10.5px;opacity:0.85;">📐 Chi tiết</span></div>
+            <div class="v-card-main" id="anaSupImpactVal">0.0h ($0)</div>
+          </div>
+          <div class="v-card-icon">🛠️</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Tỷ trọng doanh thu</span><b id="anaSupShareBadge">0.0% Sales</b></div>
+          <div class="v-foot-row"><span id="anaTopIssueDesc">Cao nhất: Chưa có</span></div>
+        </div>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 4A === -->
+
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 4B: PHÂN TÍCH HỖ TRỢ (BẢNG + BIỂU ĐỒ PARETO) & ACTION    === -->
+<!-- ============================================================================ -->
+    <div class="panel-box" style="margin-bottom: 12px;">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span>🛠️ Phân Tích Chi Tiết & Tần Suất Lặp Lại Giờ Hỗ Trợ / Rework</span>
+          <span class="badge-corr" id="lblSupportTotalBadge">Tổng: 0.0h (0.0 OPs)</span>
+          <span class="badge-target" id="lblSupportDaysCountBadge">Kỳ lọc: 0 ngày SX</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <label style="font-size:11.5px;color:var(--text-muted);">Ca quy đổi OPs:</label>
+          <select id="anaShiftHours" style="padding:4px 8px;">
+            <option value="8" selected>8h / ca</option>
+            <option value="12">12h / ca</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CHIA 2 CỘT: BÊN TRÁI LÀ BẢNG CHI TIẾT (CÓ SỐ NGÀY LẶP & TB OPS/NGÀY), BÊN PHẢI LÀ BIỂU ĐỒ PARETO -->
+      <div style="display:grid;grid-template-columns: 1.45fr 1fr;gap:14px;align-items:stretch;">
+        <div class="table-scroll" style="max-height:310px;">
+          <table class="styled-table">
+            <thead>
+              <tr>
+                <th>Phân loại</th>
+                <th>Ghi chú chi tiết (Hạng mục)</th>
+                <th>Số ngày lặp</th>
+                <th>Tổng giờ</th>
+                <th>Tổng OPs</th>
+                <th>TB OPs/Ngày</th>
+                <th>Chi phí ($)</th>
+                <th>Tỉ lệ %</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody id="tbodySupportSummary"></tbody>
+            <tfoot id="tfootSupportSummary"></tfoot>
+          </table>
+        </div>
+
+        <div style="background:var(--input-bg);border:1px solid var(--card-border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+            <span>📊 Top Hạng Mục Tốn Giờ & Lặp Lại Nhiều Nhất</span>
+            <span style="font-size:10.5px;color:var(--text-muted);">Giờ (Cột) • Ngày lặp (Đường)</span>
+          </div>
+          <div style="position:relative;height:260px;width:100%;">
+            <canvas id="chartSupportPareto"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-box" style="margin-bottom: 12px;">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>📋 Kế Hoạch Hành Động (Action Plan) & Tracking Tiến Độ</span>
+          <span class="badge-target" id="lblActionOverdueBadge" style="display:none;">0 Quá hạn</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-mini" id="btnSyncActionsToGS">☁️ Lưu Action lên Sheet</button>
+          <button type="button" class="btn-mini btn-accent" onclick="openActionEditorModal(null)">+ Thêm Action Mới</button>
+        </div>
+      </div>
+
+      <div class="table-scroll" style="max-height:270px;">
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Vấn đề / Hạng mục gốc</th>
+              <th>Hành động khắc phục</th>
+              <th>PIC</th>
+              <th>Due Date</th>
+              <th>Trạng thái</th>
+              <th>Cập nhật gần nhất</th>
+              <th>Thao tác & Lịch sử</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyActionPlan"></tbody>
+        </table>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 4B === -->
+
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 5A: BẢNG PHÂN TÍCH CHI TIẾT THEO NGÀY                     === -->
+<!-- ============================================================================ -->
+    <div class="panel-box">
+      <div class="panel-header">
+        <span>📈 Bảng Tổng Hợp Phân Tích Labor to Sale & Hiệu Suất Theo Ngày</span>
+        <span style="font-size:11.5px;color:var(--text-muted);">Bấm vào dòng ngày bất kỳ để xem chi tiết WO & Part Number</span>
+      </div>
+      <div class="table-scroll" style="max-height:55vh;">
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Ngày SX</th><th>Tuần</th><th>Output</th><th>Sales ($)</th>
+              <th>Giờ Chuẩn</th><th>Giờ Direct</th><th>Hiệu Suất</th><th>Giờ Support</th>
+              <th>Giá NC ($)</th><th>CP Direct</th><th>CP Support</th>
+              <th>% Direct</th><th>% Support</th><th>% Labor/Sale</th><th>Target</th><th>Chẩn đoán</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAnalysis"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+<!-- === KẾT THÚC HTML 5A === -->
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 5B: CÔNG CỤ MÔ PHỎNG KỊCH BẢN "WHAT-IF" TRẢ LỜI SẾP      === -->
+<!-- ============================================================================ -->
+  <section id="tab-kaizen" class="tab-content">
+    <div class="panel-box" style="margin-bottom: 12px; border-left: 4px solid #a855f7;">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>🎛️ Công Cụ Mô Phỏng Kịch Bản "What-If" (Giả Định Cải Tiến & Đạt Target)</span>
+          <span class="badge-corr" id="simBaseInfoBadge">Dữ liệu gốc: 0.0%</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-mini" style="background:rgba(236,72,153,0.16);color:#ec4899;border-color:#ec4899;" onclick="applyWhatIfPreset('NO_REWORK')">✨ Nếu không có Rework/Support</button>
+          <button type="button" class="btn-mini" style="background:rgba(16,185,129,0.16);color:#10b981;border-color:#10b981;" onclick="applyWhatIfPreset('AUTO_TARGET')">🎯 Tự tính mức đạt Target</button>
+          <button type="button" class="btn-mini" onclick="applyWhatIfPreset('RESET')">↺ Đặt lại thực tế</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns: 1.35fr 1fr;gap:14px;align-items:stretch;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--input-bg);padding:12px;border-radius:12px;border:1px solid var(--card-border);">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:11.5px;"><b>1. Cắt giảm Rework / Support (%):</b> <span id="lblSimCutSup" style="color:#ec4899;font-weight:800;">0%</span></label>
+            <input type="range" id="simCutSupPct" min="0" max="100" step="5" value="0" oninput="runWhatIfSimulation()">
+            <small style="color:var(--text-muted);font-size:10.5px;">Kéo 100% = Xóa bỏ hoàn toàn Rework</small>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:11.5px;"><b>2. Giảm nhân sự Direct (Số OPs):</b> <span id="lblSimCutDirOps" style="color:#f59e0b;font-weight:800;">0 OPs</span></label>
+            <input type="range" id="simCutDirOps" min="0" max="30" step="0.5" value="0" oninput="runWhatIfSimulation()">
+            <small style="color:var(--text-muted);font-size:10.5px;">Nhờ cải tiến Jig / Cân bằng chuyền</small>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:11.5px;"><b>3. Tăng Sản Lượng / Năng Suất (%):</b> <span id="lblSimBoostSales" style="color:#38bdf8;font-weight:800;">+0%</span></label>
+            <input type="range" id="simBoostSalesPct" min="0" max="50" step="1" value="0" oninput="runWhatIfSimulation()">
+            <small style="color:var(--text-muted);font-size:10.5px;">Tăng Output với cùng định biên hiện tại</small>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:11.5px;"><b>4. Sản lượng giả định thêm (pcs):</b></label>
+            <input type="number" id="simExtraPcs" value="0" step="500" oninput="runWhatIfSimulation()" placeholder="Nhập số pcs tăng thêm...">
+            <small style="color:var(--text-muted);font-size:10.5px;">Tính theo đơn giá bình quân kỳ này</small>
+          </div>
+        </div>
+
+        <div style="background:var(--input-bg);padding:12px 14px;border-radius:12px;border:1px solid #38bdf8;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:11.5px;color:var(--text-muted);">Chỉ số Labor to Sale Giả Định:</div>
+              <div style="display:flex;align-items:baseline;gap:10px;margin-top:2px;">
+                <span id="simActualPct" style="font-size:1.1rem;text-decoration:line-through;color:var(--text-muted);">0.0%</span>
+                <span style="font-size:1.2rem;">→</span>
+                <span id="simResultPct" style="font-size:1.85rem;font-weight:900;color:#10b981;">0.0%</span>
+                <span id="simStatusPill" class="badge-corr">Đạt Target</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px;color:var(--text-muted);">Tiết kiệm / Lợi ích ròng:</div>
+              <b id="simSavedDollar" style="font-size:1.15rem;color:#38bdf8;">$0.0</b>
+            </div>
+          </div>
+
+          <div id="simAnswerBox" style="font-size:12px;line-height:1.5;padding-top:8px;border-top:1px solid var(--card-border);">
+            ⏳ Đang tải dữ liệu nền để mô phỏng...
+          </div>
+        </div>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 5B === -->
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 6A: PARETO TOP 10 MÃ HÀNG & 4 THẺ TỔNG HỢP THÀNH QUẢ      === -->
+<!-- ============================================================================ -->
+    <div class="panel-box" style="margin-bottom: 12px;">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>🏆 Xếp Hạng Pareto Top 10 Mã Hàng (Part Number) Chiếm Chi Phí & Định Mức Cao Nhất</span>
+          <span class="badge-target" id="lblParetoTopShare">Top 10 chiếm 0.0% tổng chi phí chuẩn</span>
+        </div>
+        <select id="paretoSortBy" style="padding:4px 8px;" onchange="renderParetoTopParts()">
+          <option value="COST" selected>Sắp xếp: Tổng Chi Phí Chuẩn ($) cao nhất</option>
+          <option value="RATIO">Sắp xếp: Định mức Labor/Sale (%) cao nhất</option>
+        </select>
+      </div>
+      <div class="table-scroll" style="max-height:240px;">
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Hạng</th><th>Project</th><th>Part Number</th><th>Sản lượng (pcs)</th>
+              <th>Doanh thu ($)</th><th>CT Chuẩn (s)</th><th>Giờ Chuẩn (h)</th>
+              <th>CP Chuẩn ($)</th><th>Định mức L/S (%)</th><th>Tỷ trọng CP</th><th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyParetoParts"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="kpi-cards-row" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px;">
+      <div class="kpi-card card-mint">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Tổng Hành Động Cải Tiến</div>
+            <div class="v-card-main" id="kzTotalCount">0</div>
+          </div>
+          <div class="v-card-icon">🚀</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Tiến độ thực hiện</span><b id="kzDoneRatio">Hoàn thành: 0 (0.0%)</b></div>
+        </div>
+      </div>
+
+      <div class="kpi-card card-blue">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Tiết Kiệm Chi Phí / Tháng</div>
+            <div class="v-card-main" id="kzTotalSavedCost">$0.0</div>
+          </div>
+          <div class="v-card-icon">💵</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Giờ công cắt giảm</span><b id="kzSavedHours">0.0 giờ/tháng</b></div>
+        </div>
+      </div>
+
+      <div class="kpi-card card-cyan">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Số OPs Cắt Giảm / Tối Ưu</div>
+            <div class="v-card-main" id="kzTotalSavedOps">0.0 OPs</div>
+          </div>
+          <div class="v-card-icon">👥</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Định mức quy đổi</span><b>8 giờ / ca (26 ngày)</b></div>
+        </div>
+      </div>
+
+      <div class="kpi-card card-amber">
+        <div class="v-card-top">
+          <div>
+            <div class="v-card-title">Đang Triển Khai / Quá Hạn</div>
+            <div class="v-card-main" id="kzInProgressCount">0</div>
+          </div>
+          <div class="v-card-icon">⏳</div>
+        </div>
+        <div class="v-card-divider"></div>
+        <div class="v-card-footer">
+          <div class="v-foot-row"><span>Cảnh báo trễ hạn</span><b id="kzOverdueCount">Quá hạn: 0</b></div>
+        </div>
+      </div>
+    </div>
+<!-- === KẾT THÚC HTML 6A === -->
+
+<!-- ============================================================================ -->
+<!-- === BẮT ĐẦU HTML 6B: SỔ TAY BÁO CÁO KAIZEN & ĐÓNG APP-SHELL                === -->
+<!-- ============================================================================ -->
+    <div class="global-filter-card" style="border-left: 4px solid #38bdf8;">
+      <div class="filter-label">
+        <b>🚀 Sổ Tay Ghi Nhận & Báo Cáo Hành Động Giảm Labor to Sale</b> <span>(Lưu trữ tập trung mọi sáng kiến cải tiến, đo lường hiệu quả Before/After)</span>
+      </div>
+      <div class="filter-controls">
+        <select id="kzCatFilter" class="filter-chip-select">
+          <option value="ALL">📂 Tất cả nhóm cải tiến</option>
+          <option value="Jig / Auto / Layout">⚙️ Jig / Auto / Layout</option>
+          <option value="Cắt giảm Rework / Support">🛠️ Cắt giảm Rework / Support</option>
+          <option value="Cân bằng chuyền / Tăng UPH">⚡ Cân bằng chuyền / Tăng UPH</option>
+          <option value="Tối ưu vận hành / Khác">📌 Tối ưu vận hành / Khác</option>
+        </select>
+        <select id="kzStatusFilter" class="filter-chip-select">
+          <option value="ALL">📊 Tất cả trạng thái</option>
+          <option value="Mới tạo">🆕 Mới tạo</option>
+          <option value="Đang thực hiện">⏳ Đang thực hiện</option>
+          <option value="Quá hạn">🚨 Quá hạn</option>
+          <option value="Hoàn thành">✅ Hoàn thành</option>
+        </select>
+        <div class="filter-chip">
+          <span>🔍 Tìm kiếm:</span>
+          <input type="text" id="kzSearchInput" placeholder="Tên dự án, PIC, mã hàng..." style="width:150px;">
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-mini" onclick="saveActionsLocalAndCloud(); alert('Đã đồng bộ Sổ tay Kaizen lên Google Sheet!');">☁️ Đồng bộ Sheet</button>
+          <button type="button" class="btn-mini" style="background:#0284c7;color:#fff;border-color:#0284c7;" onclick="exportKaizenReportExcel()">⬇️ Xuất Báo Cáo Kaizen (.xlsx)</button>
+          <button type="button" class="btn-mini btn-accent" onclick="openActionEditorModal(null)">+ Ghi Nhận Hành Động Mới</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-box">
+      <div class="panel-header">
+        <span>📑 Danh Sách Chi Tiết Các Hành Động Cải Tiến & Hiệu Quả Tiết Kiệm</span>
+        <span style="font-size:11.5px;color:var(--text-muted);">Bấm vào nút <b>✏️ Cập nhật / 📜 Log</b> để ghi nhận tiến độ từng giai đoạn</span>
+      </div>
+      <div class="table-scroll" style="max-height:60vh;">
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Mã</th><th>Nhóm cải tiến</th><th>Vấn đề / Hạng mục gốc</th><th>Hành động khắc phục</th>
+              <th>Before → After</th><th>Tiết kiệm / Tháng</th><th>PIC</th><th>Due Date</th>
+              <th>Trạng thái</th><th>Nhật ký gần nhất</th><th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyKaizenFull"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+<!-- === KẾT THÚC HTML 6B === -->
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>
+
+  </body>
+  
+</html>
