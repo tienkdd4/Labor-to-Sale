@@ -124,7 +124,7 @@ function getWeekNumber(dateStr) {
 // === KẾT THÚC JS 1B ===
 
 // ============================================================================
-// === KHUNG 2A: HIỂN THỊ & XÓA DÒNG BẢNG GIÁ NHÂN CÔNG / TARGET             ===
+// === KHUNG 2A: HIỂN THỊ, SỬA NHANH & XÓA DÒNG BẢNG GIÁ NC / TARGET          ===
 // ============================================================================
 function renderRateTargetTable() {
   rateTargetList.sort((a, b) => (a.year - b.year) || (MONTH_NAMES.indexOf(a.month) - MONTH_NAMES.indexOf(b.month)));
@@ -138,10 +138,28 @@ function renderRateTargetTable() {
       <td><b>${item.month}</b></td>
       <td>${Number(item.rate).toFixed(1)} $</td>
       <td>${Number(item.target).toFixed(1)}%</td>
-      <td><button class="btn-del" onclick="deleteRateTargetRow(${idx})">✕</button></td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="btn-mini" onclick="editRateTargetRow(${idx})" title="Sửa dòng này">✏️ Sửa</button>
+          <button type="button" class="btn-del" onclick="deleteRateTargetRow(${idx})" title="Xóa dòng này">✕</button>
+        </div>
+      </td>
     </tr>
   `).join('');
 }
+
+window.editRateTargetRow = function(idx) {
+  const item = rateTargetList[idx];
+  if (!item) return;
+  const yEl = document.getElementById('inRtYear');
+  const mEl = document.getElementById('inRtMonth');
+  const rEl = document.getElementById('inRtRate');
+  const tEl = document.getElementById('inRtTarget');
+  if (yEl) yEl.value = item.year;
+  if (mEl) mEl.value = item.month;
+  if (rEl) { rEl.value = item.rate; rEl.focus(); }
+  if (tEl) tEl.value = item.target;
+};
 
 window.deleteRateTargetRow = function(idx) {
   rateTargetList.splice(idx, 1);
@@ -149,6 +167,7 @@ window.deleteRateTargetRow = function(idx) {
   refreshAllUI(true);
 };
 // === KẾT THÚC KHUNG 2A ===
+
 // ============================================================================
 // === KHUNG 2B: THÊM MỚI & ĐỒNG BỘ GIÁ NHÂN CÔNG / TARGET LÊN SHEET         ===
 // ============================================================================
@@ -624,28 +643,28 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
   const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
 
   const gradBlue = ctx.createLinearGradient(0, 0, 0, 260);
-  gradBlue.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(16, 185, 129, 0.18)');
+  gradBlue.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(13, 148, 136, 0.20)');
   gradBlue.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
-  const gradPurple = ctx.createLinearGradient(0, 0, 0, 260);
-  gradPurple.addColorStop(0, isDark ? 'rgba(168, 85, 247, 0.28)' : 'rgba(245, 158, 11, 0.15)');
-  gradPurple.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
+  const gradViolet = ctx.createLinearGradient(0, 0, 0, 260);
+  gradViolet.addColorStop(0, isDark ? 'rgba(168, 85, 247, 0.28)' : 'rgba(99, 102, 241, 0.16)');
+  gradViolet.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
 
   const ds = [
     {
       label: 'Labor to Sale',
       data: lts,
       valueUnit: '%',
-      borderColor: isDark ? '#38bdf8' : '#10b981',
+      borderColor: isDark ? '#38bdf8' : '#0d9488',
       backgroundColor: gradBlue,
       glowColor: 'rgba(56, 189, 248, 0.85)',
       valueColorDark: '#7dd3fc',
-      valueColorLight: '#065f46',
+      valueColorLight: '#0f766e',
       fill: true,
       borderWidth: 2.5,
       tension: 0.42,
       pointRadius: 4.5,
-      pointBackgroundColor: isDark ? '#38bdf8' : '#10b981',
+      pointBackgroundColor: isDark ? '#38bdf8' : '#0d9488',
       pointBorderColor: '#ffffff',
       pointBorderWidth: 1.5
     },
@@ -666,16 +685,16 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
       label: '% Cost Support',
       data: sup,
       valueUnit: '%',
-      borderColor: isDark ? '#a855f7' : '#f59e0b',
-      backgroundColor: gradPurple,
+      borderColor: isDark ? '#a855f7' : '#6366f1',
+      backgroundColor: gradViolet,
       glowColor: 'rgba(168, 85, 247, 0.85)',
       valueColorDark: '#d8b4fe',
-      valueColorLight: '#b45309',
+      valueColorLight: '#4338ca',
       fill: true,
       borderWidth: 2.2,
       tension: 0.42,
       pointRadius: 3.5,
-      pointBackgroundColor: isDark ? '#a855f7' : '#f59e0b',
+      pointBackgroundColor: isDark ? '#a855f7' : '#6366f1',
       pointBorderColor: '#ffffff',
       pointBorderWidth: 1.2
     });
@@ -714,6 +733,7 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
   });
 }
 // === KẾT THÚC KHUNG 5B ===
+
 // ============================================================================
 // === KHUNG 6A: VẼ MENU CHECKBOX ĐA CHỌN NGÀY / TUẦN / THÁNG                ===
 // ============================================================================
@@ -1262,7 +1282,7 @@ function renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, selSup
 // === KẾT THÚC JS 8B ===
 
 // ============================================================================
-// === BẮT ĐẦU JS 9A: BIỂU ĐỒ TƯƠNG QUAN DOANH THU & CHI PHÍ (CÓ SỐ LIỆU)   ===
+// === BẮT ĐẦU JS 9A: BIỂU ĐỒ TƯƠNG QUAN DOANH THU & CHI PHÍ (ĐỒNG BỘ MÀU)   ===
 // ============================================================================
 function drawCorrelationChart(enriched, selMonthStr) {
   const canvasEl = document.getElementById('chartCorrelation');
@@ -1273,6 +1293,7 @@ function drawCorrelationChart(enriched, selMonthStr) {
   const isDark = document.body.classList.contains('dark-mode');
   const tickColor = isDark ? '#94a3b8' : '#475569';
   const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
+  const linePurple = isDark ? '#a855f7' : '#6366f1';
 
   const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.sales > 0 || x.dCost + x.sCost > 0));
   const labels = activeDays.map(x => x.date.slice(5));
@@ -1294,9 +1315,9 @@ function drawCorrelationChart(enriched, selMonthStr) {
           valueUnit: '$k',
           labelOffsetY: -4,
           valueColorDark: '#7dd3fc',
-          valueColorLight: '#0369a1',
-          backgroundColor: 'rgba(56, 189, 248, 0.35)',
-          borderColor: '#38bdf8',
+          valueColorLight: '#0f766e',
+          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(13, 148, 136, 0.28)',
+          borderColor: isDark ? '#38bdf8' : '#0d9488',
           borderWidth: 1,
           borderRadius: 5,
           yAxisID: 'ySales'
@@ -1307,18 +1328,22 @@ function drawCorrelationChart(enriched, selMonthStr) {
           data: costArr,
           valueUnit: '$',
           labelOffsetY: -8,
-          valueColorDark: '#fcd34d',
-          valueColorLight: '#b45309',
-          borderColor: '#f59e0b',
-          backgroundColor: '#f59e0b',
+          valueColorDark: '#d8b4fe',
+          valueColorLight: '#4338ca',
+          borderColor: linePurple,
+          backgroundColor: linePurple,
+          glowColor: 'rgba(168, 85, 247, 0.85)',
           borderWidth: 2.3,
           tension: 0.38,
           pointRadius: 3.5,
+          pointBackgroundColor: linePurple,
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 1.2,
           yAxisID: 'yCost'
         }
       ]
     },
-    plugins: [inlineValueLabelsPlugin],
+    plugins: [neonGlowPlugin, inlineValueLabelsPlugin],
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -1328,12 +1353,13 @@ function drawCorrelationChart(enriched, selMonthStr) {
       scales: {
         x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: 'transparent' } },
         ySales: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: tickColor, font: { size: 10 }, callback: v => '$' + v }, grid: { color: gridColor } },
-        yCost: { type: 'linear', position: 'right', beginAtZero: true, ticks: { color: '#f59e0b', font: { size: 10 }, callback: v => '$' + v }, grid: { drawOnChartArea: false } }
+        yCost: { type: 'linear', position: 'right', beginAtZero: true, ticks: { color: linePurple, font: { size: 10 }, callback: v => '$' + v }, grid: { drawOnChartArea: false } }
       }
     }
   });
 }
 // === KẾT THÚC JS 9A ===
+
 // ============================================================================
 // === BẮT ĐẦU JS 9B: BIỂU ĐỒ GIỜ CHUẨN VS THỰC TẾ & HIỆU SUẤT (CÓ SỐ LIỆU)  ===
 // ============================================================================
