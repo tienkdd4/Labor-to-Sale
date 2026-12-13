@@ -448,7 +448,7 @@ window.clearDatabaseSection = async function(target) {
 // === BẮT ĐẦU JS 4B: HIỂN THỊ TỨC THÌ TỪ CACHE & ĐỒNG BỘ NGẦM SIÊU TỐC      ===
 // ============================================================================
 var lastPulledDataFingerprint = "";
-const DB_CACHE_KEY = "lts_full_db_cache_v1";
+const DB_CACHE_KEY = "lts_full_db_cache_v2";
 
 function updateProjectDropdown() {
   const sel = document.getElementById('dashProjectFilter');
@@ -519,14 +519,17 @@ function applyDatabasePayload(data, isFromCache = false) {
   }
 
   updateProjectDropdown();
-  refreshAllUI(true);
+  if (typeof Chart !== 'undefined') {
+    refreshAllUI(true);
+  } else {
+    window.addEventListener('load', () => refreshAllUI(true), { once: true });
+  }
 
   if (!isFromCache) {
     try { localStorage.setItem(DB_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
   }
 }
 
-// Khôi phục dữ liệu từ Cache ngay lập tức (< 0.2s) trước khi gọi Google Sheet
 (function loadInstantCacheOnBoot() {
   try {
     const cachedStr = localStorage.getItem(DB_CACHE_KEY);
@@ -590,7 +593,6 @@ async function pullAllFromDatabase(forceRefresh = false) {
   }
 }
 // === KẾT THÚC JS 4B ===
-
 
 // ============================================================================
 // === KHUNG 5A: PLUGIN NEON GLOW & NHÃN SỐ LIỆU TRỰC TIẾP TRÊN BIỂU ĐỒ       ===
