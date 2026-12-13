@@ -1,13 +1,16 @@
 // ============================================================================
 // === BẮT ĐẦU JS 1/20: CẤU HÌNH KẾT NỐI & BẢNG GIÁ NHÂN CÔNG / TARGET        ===
 // ============================================================================
-const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbzm7W--sV2xFdppyakPgKtiedKwUNxCpNoa9HwWsjlqhn41nfsR32HOByuCwCKPomAY/exec";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzm7W--sV2xFdppyakPgKtiedKwUNxCpNoa9HwWsjlqhn41nfsR32HOByuCwCKPomAY/exec";
 
 let appConfig = JSON.parse(localStorage.getItem('lts_config')) || {
   urlGas: DEFAULT_GAS_URL
 };
-if (!appConfig.urlGas && DEFAULT_GAS_URL) {
+
+// Luôn ưu tiên đồng bộ URL mới nhất từ DEFAULT_GAS_URL để GitHub không bị lưu link cũ
+if (DEFAULT_GAS_URL && DEFAULT_GAS_URL.startsWith('https://')) {
   appConfig.urlGas = DEFAULT_GAS_URL;
+  localStorage.setItem('lts_config', JSON.stringify(appConfig));
 }
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -28,6 +31,7 @@ let rateTargetList = JSON.parse(localStorage.getItem('lts_rate_targets')) || [
   { year: 2026, month: "Dec", rate: 3.5, target: 7.5 }
 ];
 // === KẾT THÚC JS 1/20 ===
+
 // ============================================================================
 // === BẮT ĐẦU JS 2/20: BIẾN TOÀN CỤC LƯU TRỮ DỮ LIỆU & TRẠNG THÁI BỘ LỌC     ===
 // ============================================================================
@@ -577,7 +581,10 @@ async function pullAllFromDatabase(forceRefresh = false) {
     statusEl.textContent = '⏳ Đang tải dữ liệu...';
   }
   try {
-    const res = await fetch(appConfig.urlGas);
+    const res = await fetch(appConfig.urlGas, {
+      method: 'GET',
+      redirect: 'follow'
+    });
     const data = await res.json();
     if (data.status === 'ok') {
       const newFingerprint = JSON.stringify({
@@ -604,10 +611,12 @@ async function pullAllFromDatabase(forceRefresh = false) {
       if (statusEl) statusEl.textContent = `● Đã đồng bộ (${nowTime})`;
     }
   } catch (e) {
+    console.error('Lỗi tải dữ liệu GAS:', e);
     if (statusEl) statusEl.textContent = '⚠ Lỗi kết nối Database';
   }
 }
 // === KẾT THÚC JS 8/20 ===
+
 // ============================================================================
 // === BẮT ĐẦU JS 9/20: PLUGIN NEON GLOW & NHÃN SỐ LIỆU TRỰC TIẾP TRÊN BIỂU ĐỒ ===
 // ============================================================================
