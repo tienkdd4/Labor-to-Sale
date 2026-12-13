@@ -445,9 +445,10 @@ window.clearDatabaseSection = async function(target) {
 // === KẾT THÚC JS 4A ===
 
 // ============================================================================
-// === BẮT ĐẦU JS 4B: KÉO DỮ LIỆU & CHỈ VẼ LẠI BIỂU ĐỒ KHI CÓ DỮ LIỆU MỚI     ===
+// === BẮT ĐẦU JS 4B: HIỂN THỊ TỨC THÌ TỪ CACHE & ĐỒNG BỘ NGẦM SIÊU TỐC      ===
 // ============================================================================
 var lastPulledDataFingerprint = "";
+const DB_CACHE_KEY = "lts_full_db_cache_v1";
 
 function updateProjectDropdown() {
   const sel = document.getElementById('dashProjectFilter');
@@ -463,17 +464,104 @@ function updateProjectDropdown() {
   if (sorted.includes(currentVal)) sel.value = currentVal;
 }
 
+function applyDatabasePayload(data, isFromCache = false) {
+  if (!data || data.status !== 'ok') return;
+
+  if (data.prices) Object.assign(masterDB.prices, data.prices);
+  if (data.partInfo) Object.assign(masterDB.partInfo, data.partInfo);
+  if (data.cycleTimes) Object.assign(masterDB.cycleTimes, data.cycleTimes);
+
+  directHoursMap = {};
+  if (data.directHoursByDate) {
+    Object.entries(data.directHoursByDate).forEach(([k, v]) => {
+      const iso = normalizeDate(k);
+      if (iso) directHoursMap[iso] = (directHoursMap[iso] || 0) + Number(v || 0);
+    });
+  }
+
+  supportHoursMap = {};
+  if (data.supportHoursByDate) {
+    Object.entries(data.supportHoursByDate).forEach(([k, v]) => {
+      const iso = normalizeDate(k);
+      if (iso) supportHoursMap[iso] = (supportHoursMap[iso] || 0) + Number(v || 0);
+    });
+  }
+
+  if (data.supportDetails) {
+    supportDetailsList = data.supportDetails.map(s => ({ ...s, date: normalizeDate(s.date) }));
+  }
+  if (data.rateTargets && data.rateTargets.length > 0) {
+    rateTargetList = data.rateTargets;
+    renderRateTargetTable();
+  }
+  if (data.actionPlans && data.actionPlans.length > 0) {
+    actionPlans = data.actionPlans;
+  }
+
+  outputHistoryMap = {};
+  const validYears = new Set();
+  (data.outputRows || Array.of()).forEach(tx => {
+    const cleanDate = normalizeDate(tx.prodDate);
+    tx.prodDate = cleanDate;
+    if (cleanDate.length >= 4) validYears.add(cleanDate.slice(0, 4));
+    outputHistoryMap[tx.txKey] = tx;
+  });
+
+  const yearEl = document.getElementById('dashYear');
+  if (yearEl && validYears.size > 0 && !validYears.has(String(yearEl.value))) {
+    const latestYear = Array.from(validYears).sort().pop();
+    yearEl.value = latestYear;
+    const mEl = document.getElementById('dashMonth');
+    if (mEl && !mEl.value.startsWith(latestYear)) {
+      const latestTx = Object.values(outputHistoryMap).map(x => x.prodDate).sort().pop();
+      if (latestTx) mEl.value = latestTx.slice(0, 7);
+    }
+  }
+
+  updateProjectDropdown();
+  refreshAllUI(true);
+
+  if (!isFromCache) {
+    try { localStorage.setItem(DB_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+}
+
+// Khôi phục dữ liệu từ Cache ngay lập tức (< 0.2s) trước khi gọi Google Sheet
+(function loadInstantCacheOnBoot() {
+  try {
+    const cachedStr = localStorage.getItem(DB_CACHE_KEY);
+    if (cachedStr) {
+      const cachedData = JSON.parse(cachedStr);
+      lastPulledDataFingerprint = JSON.stringify({
+        outLen: (cachedData.outputRows || []).length,
+        lastOutKey: (cachedData.outputRows && cachedData.outputRows.length) ? cachedData.outputRows[cachedData.outputRows.length - 1].txKey : '',
+        outSalesSum: (cachedData.outputRows || []).reduce((s, r) => s + Number(r.sales || 0), 0).toFixed(2),
+        dirHours: cachedData.directHoursByDate || {},
+        supHours: cachedData.supportHoursByDate || {},
+        supDetLen: (cachedData.supportDetails || []).length,
+        priceLen: Object.keys(cachedData.prices || {}).length,
+        ctLen: Object.keys(cachedData.cycleTimes || {}).length,
+        rtStr: JSON.stringify(cachedData.rateTargets || []),
+        actStr: JSON.stringify(cachedData.actionPlans || [])
+      });
+      setTimeout(() => applyDatabasePayload(cachedData, true), 50);
+    }
+  } catch (e) {}
+})();
+
 async function pullAllFromDatabase(forceRefresh = false) {
   const statusEl = document.getElementById('syncStatus');
   if (!appConfig.urlGas) {
     if (statusEl) statusEl.textContent = '⚠ Chưa dán URL Apps Script';
     return;
   }
+  if (statusEl && !lastPulledDataFingerprint) {
+    statusEl.textContent = '⏳ Đang tải dữ liệu...';
+  }
   try {
     const res = await fetch(appConfig.urlGas);
     const data = await res.json();
     if (data.status === 'ok') {
-      // Tạo dấu vân tay toàn bộ dữ liệu để kiểm tra có thay đổi thật sự hay không
       const newFingerprint = JSON.stringify({
         outLen: (data.outputRows || []).length,
         lastOutKey: (data.outputRows && data.outputRows.length) ? data.outputRows[data.outputRows.length - 1].txKey : '',
@@ -488,75 +576,21 @@ async function pullAllFromDatabase(forceRefresh = false) {
       });
 
       const nowTime = new Date().toLocaleTimeString('vi-VN');
-
-      // Nếu không có dữ liệu mới và không bấm nút ép đồng bộ -> Không vẽ lại biểu đồ
       if (!forceRefresh && newFingerprint === lastPulledDataFingerprint) {
         if (statusEl) statusEl.textContent = `● Dữ liệu mới nhất (${nowTime})`;
         return;
       }
 
       lastPulledDataFingerprint = newFingerprint;
-
-      if (data.prices) Object.assign(masterDB.prices, data.prices);
-      if (data.partInfo) Object.assign(masterDB.partInfo, data.partInfo);
-      if (data.cycleTimes) Object.assign(masterDB.cycleTimes, data.cycleTimes);
-
-      directHoursMap = {};
-      if (data.directHoursByDate) {
-        Object.entries(data.directHoursByDate).forEach(([k, v]) => {
-          const iso = normalizeDate(k);
-          if (iso) directHoursMap[iso] = (directHoursMap[iso] || 0) + Number(v || 0);
-        });
-      }
-
-      supportHoursMap = {};
-      if (data.supportHoursByDate) {
-        Object.entries(data.supportHoursByDate).forEach(([k, v]) => {
-          const iso = normalizeDate(k);
-          if (iso) supportHoursMap[iso] = (supportHoursMap[iso] || 0) + Number(v || 0);
-        });
-      }
-
-      if (data.supportDetails) {
-        supportDetailsList = data.supportDetails.map(s => ({ ...s, date: normalizeDate(s.date) }));
-      }
-      if (data.rateTargets && data.rateTargets.length > 0) {
-        rateTargetList = data.rateTargets;
-        renderRateTargetTable();
-      }
-      if (data.actionPlans && data.actionPlans.length > 0) {
-        actionPlans = data.actionPlans;
-      }
-
-      outputHistoryMap = {};
-      const validYears = new Set();
-      (data.outputRows || Array.of()).forEach(tx => {
-        const cleanDate = normalizeDate(tx.prodDate);
-        tx.prodDate = cleanDate;
-        if (cleanDate.length >= 4) validYears.add(cleanDate.slice(0, 4));
-        outputHistoryMap[tx.txKey] = tx;
-      });
-
-      const yearEl = document.getElementById('dashYear');
-      if (yearEl && validYears.size > 0 && !validYears.has(String(yearEl.value))) {
-        const latestYear = Array.from(validYears).sort().pop();
-        yearEl.value = latestYear;
-        const mEl = document.getElementById('dashMonth');
-        if (mEl && !mEl.value.startsWith(latestYear)) {
-          const latestTx = Object.values(outputHistoryMap).map(x => x.prodDate).sort().pop();
-          if (latestTx) mEl.value = latestTx.slice(0, 7);
-        }
-      }
-
-      updateProjectDropdown();
-      if (statusEl) statusEl.textContent = `● Đã cập nhật dữ liệu mới (${nowTime})`;
-      refreshAllUI(true);
+      applyDatabasePayload(data, false);
+      if (statusEl) statusEl.textContent = `● Đã đồng bộ (${nowTime})`;
     }
   } catch (e) {
     if (statusEl) statusEl.textContent = '⚠ Lỗi kết nối Database';
   }
 }
 // === KẾT THÚC JS 4B ===
+
 
 // ============================================================================
 // === KHUNG 5A: PLUGIN NEON GLOW & NHÃN SỐ LIỆU TRỰC TIẾP TRÊN BIỂU ĐỒ       ===
