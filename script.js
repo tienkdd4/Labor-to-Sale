@@ -1,16 +1,13 @@
 // ============================================================================
 // === BẮT ĐẦU JS 1/20: CẤU HÌNH KẾT NỐI & BẢNG GIÁ NHÂN CÔNG / TARGET        ===
 // ============================================================================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzm7W--sV2xFdppyakPgKtiedKwUNxCpNoa9HwWsjlqhn41nfsR32HOByuCwCKPomAY/exec";
+const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbwOLS8GceyIiffDouuADeeULcz3tnOVPIrhPdZCiHzHm0Z0cVBs1Q8kA37Tpk0RLP2q/exec";
 
 let appConfig = JSON.parse(localStorage.getItem('lts_config')) || {
   urlGas: DEFAULT_GAS_URL
 };
-
-// Luôn ưu tiên đồng bộ URL mới nhất từ DEFAULT_GAS_URL để GitHub không bị lưu link cũ
-if (DEFAULT_GAS_URL && DEFAULT_GAS_URL.startsWith('https://')) {
+if (!appConfig.urlGas && DEFAULT_GAS_URL) {
   appConfig.urlGas = DEFAULT_GAS_URL;
-  localStorage.setItem('lts_config', JSON.stringify(appConfig));
 }
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -72,8 +69,10 @@ var weekFilterState = 'ALL';
 var monthFilterState = 'ALL';
 var latestInsightSnapshot = {};
 
-const cleanKey = (v) => String(v || '').trim().toUpperCase();
+const cleanKey = (v) => String(v || '').replace(/[\u200B-\u200D\uFEFF\r\n\t]+/g, '').trim().toUpperCase();
 // === KẾT THÚC JS 2/20 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 3/20: TRA CỨU TARGET, CHUẨN HÓA NGÀY & QUY ĐỔI CA ĐÊM       ===
 // ============================================================================
@@ -213,14 +212,22 @@ function bindRateTargetEvents() {
   });
 }
 // === KẾT THÚC JS 4/20 ===
+
+
 // ============================================================================
-// === BẮT ĐẦU JS 5/20: ĐỌC FILE MASTER DATA (4 SHEET: PRICE, PN, CT, GIÁ NC) ===
+// === BẮT ĐẦU JS 5/20: ĐỌC FILE MASTER DATA & TỰ TÍNH NET_CT TỪ CT & PROD    ===
 // ============================================================================
 function bindMasterDataUploadEvent() {
   document.getElementById('fileMasterInput')?.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     if (typeof XLSX === 'undefined') return alert('Thư viện đọc Excel (XLSX) chưa tải xong, vui lòng tải lại trang!');
+
+    const parseExcelNum = (v) => {
+      if (typeof v === 'number') return v;
+      const s = String(v || '0').replace(',', '.').replace(/[^0-9.-]/g, '');
+      return parseFloat(s) || 0;
+    };
 
     const reader = new FileReader();
     reader.onload = (evt) => {
@@ -230,12 +237,13 @@ function bindMasterDataUploadEvent() {
       const sCt = findSheetByName(wb, 'Cycle time');
 
       masterDB.rawArrays = { prices: Array.of(), partNumbers: Array.of(), cycleTimes: Array.of() };
+      masterDB.cycleTimes = {};
 
       if (sPrice) {
         XLSX.utils.sheet_to_json(sPrice).forEach(r => {
           const pn = cleanKey(r['Part Number'] || r['Part number']);
-          const pr = parseFloat(r['Price']);
-          if (pn && !isNaN(pr)) {
+          const pr = parseExcelNum(r['Price']);
+          if (pn && pr > 0) {
             masterDB.prices[pn] = pr;
             masterDB.rawArrays.prices.push([pn, pr]);
           }
@@ -254,12 +262,21 @@ function bindMasterDataUploadEvent() {
       }
       if (sCt) {
         XLSX.utils.sheet_to_json(sCt).forEach(r => {
-          const pm = cleanKey(r['Part Master'] || r['Part number']);
-          const ctVal = parseFloat(r['Cycle Time']) || 0;
-          const prodVal = parseFloat(r['PRODUCTIVITY']) || 0;
-          const netCtVal = parseFloat(r['NET_CT']) || 0;
+          const pm = cleanKey(r['PartMaster'] || r['Part Master'] || r['Part number'] || r['Part Number']);
+          const ctVal = parseExcelNum(r['CycleTime'] || r['Cycle Time']);
+          const rawProd = parseExcelNum(r['Productivity'] || r['PRODUCTIVITY']);
+          const prodVal = rawProd > 0 ? rawProd : 1;
+          // Tự động tính NET_CT = CycleTime / (100 * Productivity)
+          const netCtVal = ctVal > 0 ? Number((ctVal / (100 * prodVal)).toFixed(6)) : 0;
+
           if (pm) {
-            masterDB.cycleTimes[pm] = { ct: ctVal, productivity: prodVal, netCt: netCtVal };
+            if (!masterDB.cycleTimes[pm]) {
+              masterDB.cycleTimes[pm] = { ct: 0, productivity: prodVal, netCt: 0, steps: 0 };
+            }
+            masterDB.cycleTimes[pm].ct += ctVal;
+            masterDB.cycleTimes[pm].netCt += netCtVal;
+            masterDB.cycleTimes[pm].steps += 1;
+
             masterDB.rawArrays.cycleTimes.push([pm, ctVal, prodVal, netCtVal]);
           }
         });
@@ -288,13 +305,13 @@ function bindMasterDataUploadEvent() {
           }
 
           const rateKey = Object.keys(r).find(k => k.toLowerCase().includes('giá') || k.toLowerCase().includes('rate'));
-          const rateVal = rateKey ? parseFloat(String(r[rateKey]).replace(/[^0-9.]/g, '')) : NaN;
+          const rateVal = rateKey ? parseExcelNum(r[rateKey]) : NaN;
 
           const targetKey = Object.keys(r).find(k => k.toLowerCase().includes('target'));
           let targetVal = NaN;
           if (targetKey) {
             const rawT = String(r[targetKey]).trim();
-            targetVal = parseFloat(rawT.replace('%', ''));
+            targetVal = parseExcelNum(rawT.replace('%', ''));
             if (!rawT.includes('%') && targetVal > 0 && targetVal < 1) {
               targetVal = Number((targetVal * 100).toFixed(1));
             }
@@ -305,8 +322,8 @@ function bindMasterDataUploadEvent() {
             item = { year, month: monthNorm, rate: 3.5, target: 7.5 };
             rateTargetList.push(item);
           }
-          if (!isNaN(rateVal)) item.rate = rateVal;
-          if (!isNaN(targetVal)) item.target = targetVal;
+          if (!isNaN(rateVal) && rateVal > 0) item.rate = rateVal;
+          if (!isNaN(targetVal) && targetVal > 0) item.target = targetVal;
           rtCount++;
         });
       });
@@ -316,13 +333,16 @@ function bindMasterDataUploadEvent() {
 
       const summaryEl = document.getElementById('masterPreviewSummary');
       if (summaryEl) {
-        summaryEl.innerHTML = `✅ Đã đọc <b>${file.name}</b>:<br>• Price: <b>${masterDB.rawArrays.prices.length}</b> | Part number: <b>${masterDB.rawArrays.partNumbers.length}</b> | Cycle time: <b>${masterDB.rawArrays.cycleTimes.length}</b> | Giá NC & Target: <b>${rtCount}</b>`;
+        summaryEl.innerHTML = `✅ Đã đọc <b>${file.name}</b>:<br>• Price: <b>${masterDB.rawArrays.prices.length}</b> | Part number: <b>${masterDB.rawArrays.partNumbers.length}</b> | Cycle time: <b>${masterDB.rawArrays.cycleTimes.length}</b> dòng (${Object.keys(masterDB.cycleTimes).length} mã FG) | Giá NC & Target: <b>${rtCount}</b>`;
       }
     };
     reader.readAsBinaryString(file);
   });
 }
 // === KẾT THÚC JS 5/20 ===
+
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 6/20: ĐỌC FILE OUTPUT TC01, QUY ĐỔI CA ĐÊM & CHỐNG TRÙNG    ===
 // ============================================================================
@@ -467,11 +487,13 @@ window.clearDatabaseSection = async function(target) {
   }
 };
 // === KẾT THÚC JS 7/20 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 8/20: HIỂN THỊ TỨC THÌ TỪ CACHE & ĐỒNG BỘ NGẦM GOOGLE SHEET ===
 // ============================================================================
 var lastPulledDataFingerprint = "";
-const DB_CACHE_KEY = "lts_full_db_cache_v1";
+const DB_CACHE_KEY = "lts_full_db_cache_v2";
 
 function updateProjectDropdown() {
   const sel = document.getElementById('dashProjectFilter');
@@ -490,27 +512,46 @@ function updateProjectDropdown() {
 function applyDatabasePayload(data, isFromCache = false) {
   if (!data || data.status !== 'ok') return;
 
-  if (data.prices) Object.assign(masterDB.prices, data.prices);
-  if (data.partInfo) Object.assign(masterDB.partInfo, data.partInfo);
-  if (data.cycleTimes) Object.assign(masterDB.cycleTimes, data.cycleTimes);
+  if (data.prices && Object.keys(data.prices).length > 0) {
+    masterDB.prices = {};
+    Object.assign(masterDB.prices, data.prices);
+  }
+  if (data.partInfo && Object.keys(data.partInfo).length > 0) {
+    masterDB.partInfo = {};
+    Object.assign(masterDB.partInfo, data.partInfo);
+  }
+  if (data.cycleTimes && Object.keys(data.cycleTimes).length > 0) {
+    masterDB.cycleTimes = {};
+    Object.entries(data.cycleTimes).forEach(([k, val]) => {
+      const cleanK = cleanKey(k);
+      if (cleanK && val) {
+        masterDB.cycleTimes[cleanK] = {
+          ct: Number(val.ct || 0),
+          productivity: Number(val.productivity || 0),
+          netCt: Number(val.netCt || 0),
+          steps: Number(val.steps || 1)
+        };
+      }
+    });
+  }
 
-  directHoursMap = {};
-  if (data.directHoursByDate) {
+  if (data.directHoursByDate && Object.keys(data.directHoursByDate).length > 0) {
+    directHoursMap = {};
     Object.entries(data.directHoursByDate).forEach(([k, v]) => {
       const iso = normalizeDate(k);
       if (iso) directHoursMap[iso] = (directHoursMap[iso] || 0) + Number(v || 0);
     });
   }
 
-  supportHoursMap = {};
-  if (data.supportHoursByDate) {
+  if (data.supportHoursByDate && Object.keys(data.supportHoursByDate).length > 0) {
+    supportHoursMap = {};
     Object.entries(data.supportHoursByDate).forEach(([k, v]) => {
       const iso = normalizeDate(k);
       if (iso) supportHoursMap[iso] = (supportHoursMap[iso] || 0) + Number(v || 0);
     });
   }
 
-  if (data.supportDetails) {
+  if (data.supportDetails && data.supportDetails.length > 0) {
     supportDetailsList = data.supportDetails.map(s => ({ ...s, date: normalizeDate(s.date) }));
   }
   if (data.rateTargets && data.rateTargets.length > 0) {
@@ -521,30 +562,19 @@ function applyDatabasePayload(data, isFromCache = false) {
     actionPlans = data.actionPlans;
   }
 
-  outputHistoryMap = {};
-  const validYears = new Set();
-  (data.outputRows || Array.of()).forEach(tx => {
-    const cleanDate = normalizeDate(tx.prodDate);
-    tx.prodDate = cleanDate;
-    if (cleanDate.length >= 4) validYears.add(cleanDate.slice(0, 4));
-    outputHistoryMap[tx.txKey] = tx;
-  });
-
-  const yearEl = document.getElementById('dashYear');
-  if (yearEl && validYears.size > 0 && !validYears.has(String(yearEl.value))) {
-    const latestYear = Array.from(validYears).sort().pop();
-    yearEl.value = latestYear;
-    const mEl = document.getElementById('dashMonth');
-    if (mEl && !mEl.value.startsWith(latestYear)) {
-      const latestTx = Object.values(outputHistoryMap).map(x => x.prodDate).sort().pop();
-      if (latestTx) mEl.value = latestTx.slice(0, 7);
-    }
+  if (data.outputRows && data.outputRows.length > 0) {
+    outputHistoryMap = {};
+    data.outputRows.forEach(tx => {
+      const cleanDate = normalizeDate(tx.prodDate);
+      tx.prodDate = cleanDate;
+      outputHistoryMap[tx.txKey] = tx;
+    });
   }
 
   updateProjectDropdown();
   refreshAllUI(true);
 
-  if (!isFromCache) {
+  if (!isFromCache && Object.keys(outputHistoryMap).length > 0) {
     try { localStorage.setItem(DB_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
   }
 }
@@ -562,7 +592,7 @@ function loadInstantCacheOnBoot() {
         supHours: cachedData.supportHoursByDate || {},
         supDetLen: (cachedData.supportDetails || Array.of()).length,
         priceLen: Object.keys(cachedData.prices || {}).length,
-        ctLen: Object.keys(cachedData.cycleTimes || {}).length,
+        ctHash: JSON.stringify(cachedData.cycleTimes || {}),
         rtStr: JSON.stringify(cachedData.rateTargets || Array.of()),
         actStr: JSON.stringify(cachedData.actionPlans || Array.of())
       });
@@ -595,7 +625,7 @@ async function pullAllFromDatabase(forceRefresh = false) {
         supHours: data.supportHoursByDate || {},
         supDetLen: (data.supportDetails || Array.of()).length,
         priceLen: Object.keys(data.prices || {}).length,
-        ctLen: Object.keys(data.cycleTimes || {}).length,
+        ctHash: JSON.stringify(data.cycleTimes || {}),
         rtStr: JSON.stringify(data.rateTargets || Array.of()),
         actStr: JSON.stringify(data.actionPlans || Array.of())
       });
@@ -616,6 +646,8 @@ async function pullAllFromDatabase(forceRefresh = false) {
   }
 }
 // === KẾT THÚC JS 8/20 ===
+
+
 
 // ============================================================================
 // === BẮT ĐẦU JS 9/20: PLUGIN NEON GLOW & NHÃN SỐ LIỆU TRỰC TIẾP TRÊN BIỂU ĐỒ ===
@@ -689,31 +721,11 @@ const inlineValueLabelsPlugin = {
 };
 // === KẾT THÚC JS 9/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 10/20: HÀM VẼ BIỂU ĐỒ LINE & TỰ ĐỘNG NẠP CHART.JS          ===
+// === BẮT ĐẦU JS 10/20: HÀM VẼ BIỂU ĐỒ LINE & CLICK DRILL-DOWN (AN TOÀN)     ===
 // ============================================================================
-let isChartJsLoading = false;
-
-function ensureChartJsLoaded(callback) {
-  if (typeof Chart !== 'undefined') {
-    callback();
-    return;
-  }
-  if (!isChartJsLoading) {
-    isChartJsLoading = true;
-    const sc = document.createElement('script');
-        sc.src = 'https://cloudflare.com';
-    sc.onload = () => {
-      isChartJsLoading = false;
-      if (typeof refreshAllUI === 'function') refreshAllUI(true);
-    };
-    document.head.appendChild(sc);
-  }
-  setTimeout(() => ensureChartJsLoaded(callback), 250);
-}
-
 function drawLine(id, labels, lts, targetArr, sup = null) {
   if (typeof Chart === 'undefined') {
-    ensureChartJsLoaded(() => drawLine(id, labels, lts, targetArr, sup));
+    setTimeout(() => drawLine(id, labels, lts, targetArr, sup), 300);
     return;
   }
   const canvasEl = document.getElementById(id);
@@ -816,7 +828,6 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
   });
 }
 // === KẾT THÚC JS 10/20 ===
-
 // ============================================================================
 // === BẮT ĐẦU JS 11/20: CHẾ ĐỘ SÁNG/TỐI, ĐỒNG HỒ & 5 VÒNG TRÒN DONUT         ===
 // ============================================================================
@@ -873,7 +884,7 @@ function syncDonutRings() {
 // === KẾT THÚC JS 11/20 ===
 
 // ============================================================================
-// === BẮT ĐẦU JS 12/20: POPUP DRILL-DOWN CHI TIẾT BIỂU ĐỒ & 5 THẺ KPI         ===
+// === BẮT ĐẦU JS 12A/20: POPUP DRILL-DOWN KHI BẤM VÀO ĐIỂM TRÊN BIỂU ĐỒ      ===
 // ============================================================================
 window.closeDrillModal = function() {
   document.getElementById('drillModal')?.classList.remove('open');
@@ -889,6 +900,7 @@ window.handleChartPointClick = function(chartId, label) {
   const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
   const selYear = parseInt(document.getElementById('dashYear')?.value, 10) || 2026;
   const selProject = document.getElementById('dashProjectFilter')?.value || 'ALL';
+  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
 
   let title = '';
   let targetRows = Array.of();
@@ -918,41 +930,46 @@ window.handleChartPointClick = function(chartId, label) {
   }
 
   const sumSales = targetRows.reduce((a, b) => a + b.sales, 0);
-  const sumCost = targetRows.reduce((a, b) => a + b.dCost + b.sCost, 0);
+  const sumCost = targetRows.reduce((a, b) => a + b.dCost, 0);
   const sumDirectH = targetRows.reduce((a, b) => a + b.dHrs, 0);
   const sumSupH = targetRows.reduce((a, b) => a + b.sHrs, 0);
   const ratio = sumSales > 0 ? ((sumCost / sumSales) * 100).toFixed(1) : '0.0';
 
   document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalSubtitle').textContent = `Project: ${selProject === 'ALL' ? 'Tất cả' : selProject} • Có ${txList.length} giao dịch Output`;
+  document.getElementById('modalSubtitle').textContent = `Project: ${selProject === 'ALL' ? 'Tất cả' : selProject} • Chuẩn CT: ${ctMode} • Có ${txList.length} giao dịch Output`;
 
   document.getElementById('modalBodyContent').innerHTML = `
     <div class="modal-kpi-strip">
       <div class="m-stat"><small>Doanh thu Sales</small><b style="color:#38bdf8">$${sumSales.toFixed(1)}</b></div>
-      <div class="m-stat"><small>Tổng Chi phí NC</small><b style="color:#f59e0b">$${sumCost.toFixed(1)}</b></div>
+      <div class="m-stat"><small>Tổng CP NC (HC+OT)</small><b style="color:#f59e0b">$${sumCost.toFixed(1)}</b></div>
       <div class="m-stat"><small>Tỷ lệ Labor/Sale</small><b style="color:#10b981">${ratio}%</b></div>
-      <div class="m-stat"><small>Giờ Direct / Support</small><b>${sumDirectH.toFixed(1)}h / ${sumSupH.toFixed(1)}h</b></div>
+      <div class="m-stat"><small>Giờ HC+OT / Rework</small><b>${sumDirectH.toFixed(1)}h / ${sumSupH.toFixed(1)}h</b></div>
     </div>
 
     <div>
-      <b style="font-size:12px;">1. Danh sách Giao dịch Output & Doanh thu:</b>
+      <b style="font-size:12px;">1. Danh sách Giao dịch Output & Định mức Cycle Time:</b>
       <div class="table-scroll" style="max-height:190px;margin-top:6px;">
         <table class="styled-table">
-          <thead><tr><th>Ngày SX</th><th>Project</th><th>Part Number</th><th>WO-#</th><th>Sản lượng</th><th>Đơn giá</th><th>Doanh thu ($)</th></tr></thead>
+          <thead><tr><th>Ngày SX</th><th>Project</th><th>Part Number (FG)</th><th>Sản lượng</th><th>Định mức CT</th><th>Giờ Chuẩn</th><th>Doanh thu ($)</th></tr></thead>
           <tbody>
-            ${txList.length ? txList.map(t => `<tr><td>${t.prodDate}</td><td>${t.project}</td><td><b>${t.partNumber}</b></td><td>${t.wo}</td><td>${t.qty.toLocaleString()}</td><td>$${Number(t.unitPrice).toFixed(2)}</td><td><b>$${Number(t.sales).toFixed(1)}</b></td></tr>`).join('') : '<tr><td colspan="7">Không có giao dịch Output.</td></tr>'}
+            ${txList.length ? txList.map(t => {
+              const ctInfo = getPartStdDisplayInfo(t.partNumber, ctMode);
+              const stdH = calcPartStdHours(t.partNumber, t.qty, ctMode);
+              const warnStyle = ctInfo.includes('Thiếu') ? 'color:#ef4444;font-weight:700;' : 'color:#06b6d4;';
+              return `<tr><td>${t.prodDate}</td><td>${t.project}</td><td><b>${t.partNumber}</b></td><td>${t.qty.toLocaleString()}</td><td style="${warnStyle}">${ctInfo}</td><td><b>${stdH.toFixed(1)}h</b></td><td><b>$${Number(t.sales).toFixed(1)}</b></td></tr>`;
+            }).join('') : '<tr><td colspan="7">Không có giao dịch Output.</td></tr>'}
           </tbody>
         </table>
       </div>
     </div>
 
     <div>
-      <b style="font-size:12px;">2. Chi tiết Giờ Hỗ trợ / Rework phát sinh:</b>
+      <b style="font-size:12px;">2. Chi tiết Giờ Hỗ trợ / Rework phát sinh (Bóc tách riêng):</b>
       <div class="table-scroll" style="max-height:150px;margin-top:6px;">
         <table class="styled-table">
-          <thead><tr><th>Ngày</th><th>Phân loại</th><th>Ghi chú chi tiết</th><th>Số giờ</th><th>OPs (8h)</th></tr></thead>
+          <thead><tr><th>Ngày</th><th>Phân loại</th><th>Ghi chú chi tiết</th><th>Số giờ</th><th>OPs (12h)</th></tr></thead>
           <tbody>
-            ${supList.length ? supList.map(s => `<tr><td>${s.date}</td><td>${s.type}</td><td>${s.note}</td><td>${s.hours.toFixed(1)}h</td><td>${(s.hours/8).toFixed(1)}</td></tr>`).join('') : '<tr><td colspan="5">Không phát sinh giờ hỗ trợ / Rework.</td></tr>'}
+            ${supList.length ? supList.map(s => `<tr><td>${s.date}</td><td>${s.type}</td><td>${s.note}</td><td>${s.hours.toFixed(1)}h</td><td>${(s.hours / 12).toFixed(1)}</td></tr>`).join('') : '<tr><td colspan="5">Không phát sinh giờ hỗ trợ / Rework.</td></tr>'}
           </tbody>
         </table>
       </div>
@@ -960,31 +977,86 @@ window.handleChartPointClick = function(chartId, label) {
   `;
   document.getElementById('drillModal')?.classList.add('open');
 };
-
+// === KẾT THÚC JS 12A/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 12B/20: POPUP GIẢI THÍCH CÔNG THỨC & CHI TIẾT 5 THẺ KPI     ===
+// ============================================================================
 window.openKpiDrilldown = function(type) {
   const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
+  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
   const rows = latestEnrichedCache.filter(r => r.month === selMonthStr && isItemChecked(dayFilterState, r.date.slice(8, 10)) && (r.sales > 0 || r.dHrs > 0 || r.sHrs > 0));
 
+  const totSales = rows.reduce((a, b) => a + b.sales, 0);
+  const totQty = rows.reduce((a, b) => a + b.qty, 0);
+  const totStdH = rows.reduce((a, b) => a + b.stdHrs, 0);
+  const totDirH = rows.reduce((a, b) => a + b.dHrs, 0);
+  const totSupH = rows.reduce((a, b) => a + b.sHrs, 0);
+  const totDirCost = rows.reduce((a, b) => a + b.dCost, 0);
+  const totSupCost = rows.reduce((a, b) => a + b.sCost, 0);
+  const rate = rows.length ? rows[0].rate : 3.7;
+  const target = rows.length ? rows[0].target : 7.5;
+
   const titles = {
-    LTS: `🔍 Bảng phân tích Tỷ lệ Labor to Sale (%) — Tháng ${selMonthStr}`,
-    EFF: `⏱️ Bảng phân tích Giờ Chuẩn vs Giờ Thực Tế & Hiệu Suất — Tháng ${selMonthStr}`,
-    SALES: `💰 Bảng chi tiết Doanh thu & Sản lượng — Tháng ${selMonthStr}`,
-    DIRECT: `👷 Bảng chi tiết Giờ công & Chi phí Trực tiếp — Tháng ${selMonthStr}`,
-    SUPPORT: `🛠️ Bảng chi tiết Giờ Hỗ trợ & Chi phí Phát sinh — Tháng ${selMonthStr}`
+    LTS: `📐 Giải Thích Công Thức & Chi Tiết: Tỷ Lệ Labor to Sale (%) — ${selMonthStr}`,
+    EFF: `📐 Giải Thích Công Thức & Chi Tiết: Hiệu Suất Nhân Công (Eff %) — ${selMonthStr}`,
+    SALES: `📐 Giải Thích Công Thức & Chi Tiết: Doanh Thu & Sản Lượng — ${selMonthStr}`,
+    DIRECT: `📐 Giải Thích Công Thức & Chi Tiết: Chi Phí & Giờ Công Hành Chính + OT — ${selMonthStr}`,
+    SUPPORT: `📐 Giải Thích Công Thức & Chi Tiết: Chi Phí & Giờ Rework (Bóc Tách Riêng) — ${selMonthStr}`
   };
 
-  document.getElementById('modalTitle').textContent = titles[type] || 'Chi tiết chỉ số';
-  document.getElementById('modalSubtitle').textContent = `Bấm vào bất kỳ dòng ngày nào bên dưới để xem sâu từng Part Number & WO`;
+  const formulaGuides = {
+    LTS: `
+      <div class="summary-box" style="line-height:1.65;margin-bottom:10px;">
+        <b>🧮 Công thức tính Tỷ lệ Labor to Sale (%):</b><br>
+        • <b>Công thức:</b> <code>(Tổng Chi Phí Nhân Công [HC + OT] ÷ Tổng Doanh Thu) × 100%</code><br>
+        • <b>Số liệu kỳ ${selMonthStr}:</b> <code>($${totDirCost.toFixed(1)} ÷ $${totSales.toFixed(1)}) × 100%</code> = <b style="color:#10b981;">${totSales > 0 ? ((totDirCost / totSales) * 100).toFixed(1) : '0.0'}%</b> (So với Target <b>${target.toFixed(1)}%</b>).<br>
+        • <b>Lưu ý:</b> Chi phí Rework ($${totSupCost.toFixed(1)}) đã nằm trong quỹ giờ HC+OT nên không cộng trùng 2 lần.
+      </div>`,
+    EFF: `
+      <div class="summary-box" style="line-height:1.65;margin-bottom:10px;">
+        <b>🧮 Công thức tính Hiệu Suất Nhân Công (Eff %) theo chuẩn ${ctMode}:</b><br>
+        • <b>1. Giờ Chuẩn (${ctMode}):</b> ${ctMode === 'CT'
+          ? '<code>Σ (Output × Tổng CycleTime [phút/100pcs]) ÷ 6000</code>'
+          : '<code>Σ (Output × Tổng NET_CT [phút/1pc]) ÷ 60</code>'} = <b style="color:#06b6d4;">${totStdH.toFixed(1)}h</b>.<br>
+        • <b>2. Giờ Thực Tế (HC + OT):</b> Tổng giờ công nhân đứng chuyền đã trả lương = <b>${totDirH.toFixed(1)}h</b>.<br>
+        • <b>3. Hiệu Suất (Eff %):</b> <code>(${totStdH.toFixed(1)}h ÷ ${totDirH.toFixed(1)}h) × 100%</code> = <b style="color:#38bdf8;">${totDirH > 0 ? ((totStdH / totDirH) * 100).toFixed(1) : '0.0'}%</b> (Chênh lệch: <b>${(totStdH - totDirH) >= 0 ? '+' : ''}${(totStdH - totDirH).toFixed(1)}h</b>).<br>
+        • <i>Giải thích khác biệt:</i> <b>C/T gốc</b> là thời gian định mức chưa chia năng suất; <b>NET_CT</b> là thời gian chuẩn sau khi đã chia hệ số Productivity (thường nhỏ hơn C/T gốc từ 10%–20%).
+      </div>`,
+    SALES: `
+      <div class="summary-box" style="line-height:1.65;margin-bottom:10px;">
+        <b>🧮 Công thức tính Doanh Thu & Sản Lượng:</b><br>
+        • <b>Công thức:</b> <code>Σ (Sản lượng Output từng mã FG × Đơn giá USD theo Master Price)</code><br>
+        • <b>Số liệu kỳ ${selMonthStr}:</b> Tổng sản lượng <b>${totQty.toLocaleString()} pcs</b> → Tổng doanh thu <b style="color:#a855f7;">$${totSales.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>.
+      </div>`,
+    DIRECT: `
+      <div class="summary-box" style="line-height:1.65;margin-bottom:10px;">
+        <b>🧮 Công thức tính Giờ & Chi Phí Nhân Công Thực Tế (HC + OT):</b><br>
+        • <b>Giờ Hành chính (HC):</b> <code>(Tổng số người làm − Số Leader) × 7 giờ/người</code> (từ sheet Báo cáo nhân sự).<br>
+        • <b>Giờ Tăng ca (OT):</b> <code>Giờ kết thúc − Giờ bắt đầu</code> (trừ 0.5h nghỉ nếu ca tăng ca ≥ 3h, từ sheet Đăng ký tăng ca).<br>
+        • <b>Tổng Chi Phí:</b> <code>${totDirH.toFixed(1)}h × $${rate.toFixed(1)}/giờ</code> = <b style="color:#f59e0b;">$${totDirCost.toFixed(1)}</b> (chiếm <b>${totSales > 0 ? ((totDirCost / totSales) * 100).toFixed(1) : '0.0'}%</b> Doanh thu).
+      </div>`,
+    SUPPORT: `
+      <div class="summary-box" style="line-height:1.65;margin-bottom:10px;">
+        <b>🧮 Công thức tính Giờ & Chi Phí Rework / Support (Bóc tách riêng):</b><br>
+        • <b>Nguồn dữ liệu:</b> Tổng hợp từ cột <i>Tổng số giờ</i> và <i>Ghi chú nếu có (Cột I)</i> của sheet Rework.<br>
+        • <b>Số liệu kỳ ${selMonthStr}:</b> Tổng <b style="color:#ec4899;">${totSupH.toFixed(1)}h</b> × $${rate.toFixed(1)}/giờ = <b style="color:#ec4899;">$${totSupCost.toFixed(1)}</b> (tương đương <b>${totSales > 0 ? ((totSupCost / totSales) * 100).toFixed(1) : '0.0'}%</b> Doanh thu).<br>
+        • <b>Ý nghĩa:</b> Phản ánh phần quỹ giờ trong tổng HC+OT bị tiêu tốn cho các công việc không tạo ra Output.
+      </div>`
+  };
+
+  document.getElementById('modalTitle').textContent = titles[type] || 'Giải thích & Chi tiết chỉ số';
+  document.getElementById('modalSubtitle').textContent = `Bấm vào bất kỳ dòng ngày nào bên dưới để xem sâu từng Part Number (FG) & số công đoạn CT`;
 
   document.getElementById('modalBodyContent').innerHTML = `
-    <div class="table-scroll" style="max-height:360px;">
+    ${formulaGuides[type] || ''}
+    <div class="table-scroll" style="max-height:320px;">
       <table class="styled-table">
         <thead>
-          <tr><th>Ngày</th><th>Tuần</th><th>Output</th><th>Sales ($)</th><th>Giờ Chuẩn</th><th>Giờ Direct</th><th>Hiệu Suất</th><th>Giờ Support</th><th>% Labor/Sale</th><th>Target</th></tr>
+          <tr><th>Ngày</th><th>Tuần</th><th>Output</th><th>Sales ($)</th><th>Giờ Chuẩn (${ctMode})</th><th>Giờ HC+OT</th><th>Hiệu Suất</th><th>Giờ Rework</th><th>% Labor/Sale</th><th>Target</th></tr>
         </thead>
         <tbody>
           ${rows.map(r => `
-            <tr onclick="handleChartPointClick('chartDaily', '${r.date.slice(8,10)}')">
+            <tr onclick="handleChartPointClick('chartDaily', '${r.date.slice(8, 10)}')">
               <td><b>${r.date}</b></td><td>W${r.week}</td><td>${r.qty.toLocaleString()}</td><td>$${r.sales.toFixed(1)}</td>
               <td>${r.stdHrs.toFixed(1)}h</td><td>${r.dHrs.toFixed(1)}h</td><td><b>${r.effPct.toFixed(1)}%</b></td><td>${r.sHrs.toFixed(1)}h</td>
               <td style="color:${r.ltsPct <= r.target ? '#10b981' : '#ef4444'};font-weight:800">${r.ltsPct.toFixed(1)}%</td>
@@ -997,7 +1069,7 @@ window.openKpiDrilldown = function(type) {
   `;
   document.getElementById('drillModal')?.classList.add('open');
 };
-// === KẾT THÚC JS 12/20 ===
+// === KẾT THÚC JS 12B/20 ===
 
 // ============================================================================
 // === BẮT ĐẦU JS 13/20: SỔ TAY KAIZEN, ĐO LƯỜNG HIỆU QUẢ & XUẤT BÁO CÁO EXCEL ===
@@ -1273,28 +1345,73 @@ window.toggleAllFilter = function(type, selectAll) {
   refreshAllUI(true);
 };
 // === KẾT THÚC JS 14A/20 ===
-// ============================================================================
-// === BẮT ĐẦU JS 14B/20: TÍNH GIỜ CÔNG, refreshAllUI & CẬP NHẬT 5 THẺ KPI    ===
-// ============================================================================
-function getPartStdSeconds(pn, ctMode) {
-  const key = cleanKey(pn);
-  if (!key) return 0;
 
-  let rec = masterDB.cycleTimes[key];
-  if (!rec) {
-    const baseKey = key.split('-')[0];
-    rec = masterDB.cycleTimes[baseKey];
-    if (!rec) {
-      const foundKey = Object.keys(masterDB.cycleTimes).find(k => key.startsWith(k) || k.startsWith(key));
-      if (foundKey) rec = masterDB.cycleTimes[foundKey];
+
+// ============================================================================
+// === BẮT ĐẦU JS 14B-1/20: TRA CỨU CYCLE TIME & TÍNH GIỜ CHUẨN CHÍNH XÁC     ===
+// ============================================================================
+function findCycleTimeRecord(pn) {
+  const key = cleanKey(pn);
+  if (!key) return null;
+
+  if (masterDB.cycleTimes[key]) return masterDB.cycleTimes[key];
+
+  const norm = (s) => s.replace(/[-_./\\\s]+/g, '').replace(/^0+/, '');
+  const normKey = norm(key);
+  if (!normKey) return null;
+
+  const allMasterKeys = Object.keys(masterDB.cycleTimes);
+  for (let i = 0; i < allMasterKeys.length; i++) {
+    const mk = allMasterKeys[i];
+    if (norm(mk) === normKey) return masterDB.cycleTimes[mk];
+  }
+
+  const baseKey = key.split(/[-_.]/)[0].replace(/^0+/, '');
+  if (baseKey.length >= 4) {
+    for (let i = 0; i < allMasterKeys.length; i++) {
+      const mk = allMasterKeys[i];
+      const baseMk = mk.split(/[-_.]/)[0].replace(/^0+/, '');
+      if (baseMk === baseKey) return masterDB.cycleTimes[mk];
     }
   }
 
-  if (!rec) return 0;
-  if (ctMode === 'CT') return rec.ct > 0 ? rec.ct : rec.netCt;
-  return rec.netCt > 0 ? rec.netCt : rec.ct;
+  return null;
 }
 
+function calcPartStdHours(pn, qty, ctMode) {
+  if (!qty || qty <= 0) return 0;
+  const rec = findCycleTimeRecord(pn);
+  if (!rec) return 0;
+
+  // 1. Chế độ CT (Cycle Time gốc: phút / 100 pcs) -> Giờ = (Qty * CT) / 6000
+  if (ctMode === 'CT') {
+    return rec.ct > 0 ? (qty * rec.ct) / 6000 : 0;
+  }
+
+  // 2. Chế độ NET_CT (Đã tự tính: phút / 1 pc) -> Giờ = (Qty * NET_CT) / 60
+  if (rec.netCt > 0) {
+    return (qty * rec.netCt) / 60;
+  }
+  if (rec.ct > 0) {
+    const prod = rec.productivity > 0 ? rec.productivity : 1;
+    return (qty * rec.ct) / (6000 * prod);
+  }
+  return 0;
+}
+
+function getPartStdDisplayInfo(pn, ctMode) {
+  const rec = findCycleTimeRecord(pn);
+  if (!rec) return '⚠️ Thiếu CT';
+  const stepTxt = rec.steps > 1 ? ` (${rec.steps} CĐ)` : '';
+  if (ctMode === 'CT') return `${Number(rec.ct || 0).toFixed(1)}m/100${stepTxt}`;
+  return `${Number(rec.netCt || 0).toFixed(3)}m/pc${stepTxt}`;
+}
+// === KẾT THÚC JS 14B-1/20 ===
+
+
+// ============================================================================
+// === BẮT ĐẦU JS 14B-2/20: HÀM refreshAllUI & CẬP NHẬT 5 THẺ KPI + DAILY     ===
+// ============================================================================
 function refreshAllUI(forceRender = true) {
   const selProject = document.getElementById('dashProjectFilter')?.value || 'ALL';
   const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
@@ -1308,9 +1425,7 @@ function refreshAllUI(forceRender = true) {
     dayAgg[tx.prodDate].rows++;
     dayAgg[tx.prodDate].qty += tx.qty;
     dayAgg[tx.prodDate].sales += tx.sales;
-
-    const secPerUnit = getPartStdSeconds(tx.partNumber, ctMode);
-    dayAgg[tx.prodDate].stdHours += (tx.qty * secPerUnit) / 3600;
+    dayAgg[tx.prodDate].stdHours += calcPartStdHours(tx.partNumber, tx.qty, ctMode);
   });
 
   const serializeState = (st) => st === 'ALL' ? 'ALL' : Array.from(st).join(',');
@@ -1321,6 +1436,7 @@ function refreshAllUI(forceRender = true) {
     mSel: serializeState(monthFilterState),
     outCount: Object.keys(outputHistoryMap).length,
     ctCount: Object.keys(masterDB.cycleTimes).length,
+    priceCount: Object.keys(masterDB.prices).length,
     dirSum: Object.values(directHoursMap).reduce((a, b) => a + b, 0),
     supSum: Object.values(supportHoursMap).reduce((a, b) => a + b, 0),
     rtLen: rateTargetList.length,
@@ -1353,26 +1469,27 @@ function refreshAllUI(forceRender = true) {
     const sales = dayAgg[d] ? dayAgg[d].sales : 0;
     const stdHrs = dayAgg[d] ? dayAgg[d].stdHours : 0;
 
-    const totalPunchHrs = directHoursMap[d] || 0;
+    // 1. Giờ Direct (Hành chính + OT): Giữ nguyên không trừ Rework
+    const dHrs = directHoursMap[d] || 0;
+    // 2. Giờ Rework/Support: Bóc tách riêng để theo dõi phần thất thoát không tạo ra Output
     const sHrs = supportHoursMap[d] || 0;
-    const netDirectHrs = Math.max(0, totalPunchHrs - sHrs);
 
     const stdCost = stdHrs * rate;
-    const totalCost = totalPunchHrs * rate;
-    const dCost = netDirectHrs * rate;
+    const dCost = dHrs * rate;
     const sCost = sHrs * rate;
+    const totalCost = dCost;
 
     const ltsPct = sales > 0 ? Number(((totalCost / sales) * 100).toFixed(1)) : 0;
     const stdLtsPct = sales > 0 ? Number(((stdCost / sales) * 100).toFixed(1)) : 0;
     const supPct = sales > 0 ? Number(((sCost / sales) * 100).toFixed(1)) : 0;
     const dirPct = sales > 0 ? Number(((dCost / sales) * 100).toFixed(1)) : 0;
-    const effPct = netDirectHrs > 0 ? Number(((stdHrs / netDirectHrs) * 100).toFixed(1)) : 0;
+    const effPct = dHrs > 0 ? Number(((stdHrs / dHrs) * 100).toFixed(1)) : 0;
 
     const rowObj = {
       date: d, month: d.slice(0, 7), week: getWeekNumber(d),
       qty, sales, stdHrs,
-      dHrs: netDirectHrs,
-      totalPunchHrs,
+      dHrs,
+      totalPunchHrs: dHrs,
       sHrs, rate,
       target: Number(target.toFixed(1)),
       stdCost, dCost, sCost, totalCost,
@@ -1418,20 +1535,20 @@ function updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ct
   const sumSalesKpi = dailyValidRows.reduce((a, b) => a + b.sales, 0);
   const sumQtyKpi = dailyValidRows.reduce((a, b) => a + b.qty, 0);
   const sumStdHrsKpi = dailyValidRows.reduce((a, b) => a + b.stdHrs, 0);
-  const sumNetDirectCostKpi = dailyValidRows.reduce((a, b) => a + b.dCost, 0);
+  const sumDirectCostKpi = dailyValidRows.reduce((a, b) => a + b.dCost, 0);
   const sumSupportCostKpi = dailyValidRows.reduce((a, b) => a + b.sCost, 0);
-  const sumNetDirectHrsKpi = dailyValidRows.reduce((a, b) => a + b.dHrs, 0);
+  const sumDirectHrsKpi = dailyValidRows.reduce((a, b) => a + b.dHrs, 0);
   const sumSupportHrsKpi = dailyValidRows.reduce((a, b) => a + b.sHrs, 0);
 
-  const totalCostKpi = sumNetDirectCostKpi + sumSupportCostKpi;
+  const totalCostKpi = sumDirectCostKpi;
   const weightedLts = sumSalesKpi > 0 ? Number(((totalCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
   const weightedSup = sumSalesKpi > 0 ? Number(((sumSupportCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
-  const weightedDir = sumSalesKpi > 0 ? Number(((sumNetDirectCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
-  const weightedEff = sumNetDirectHrsKpi > 0 ? Number(((sumStdHrsKpi / sumNetDirectHrsKpi) * 100).toFixed(1)) : 0;
+  const weightedDir = sumSalesKpi > 0 ? Number(((sumDirectCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
+  const weightedEff = sumDirectHrsKpi > 0 ? Number(((sumStdHrsKpi / sumDirectHrsKpi) * 100).toFixed(1)) : 0;
   const monthTarget = Number(getRateAndTargetForDate(`${selMonthStr}-01`).target.toFixed(1));
 
   const diffVal = Number((weightedLts - monthTarget).toFixed(1));
-  const diffHrs = Number((sumStdHrsKpi - sumNetDirectHrsKpi).toFixed(1));
+  const diffHrs = Number((sumStdHrsKpi - sumDirectHrsKpi).toFixed(1));
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
   setTxt('kpiTargetBadge', `Target TB: ${monthTarget.toFixed(1)}%`);
@@ -1452,21 +1569,25 @@ function updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ct
 
   setTxt('kpiDirectPctBadge', `${weightedDir.toFixed(1)}% Sales`);
   setTxt('ringDirectTxt', `${weightedDir.toFixed(1)}%`);
-  setTxt('kpiDirectCost', `$${sumNetDirectCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
-  setTxt('kpiDirectHours', `Chạy hàng: ${sumNetDirectHrsKpi.toFixed(1)}h`);
+  setTxt('kpiDirectCost', `$${sumDirectCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
+  setTxt('kpiDirectHours', `HC + OT: ${sumDirectHrsKpi.toFixed(1)}h`);
 
   setTxt('kpiSupportPctBadge', `${weightedSup.toFixed(1)}% Sales`);
   setTxt('ringSupportTxt', `${weightedSup.toFixed(1)}%`);
   setTxt('kpiSupportCost', `$${sumSupportCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
-  setTxt('kpiSupportHours', `Rework/Sup: ${sumSupportHrsKpi.toFixed(1)}h`);
+  setTxt('kpiSupportHours', `Rework (Bóc tách): ${sumSupportHrsKpi.toFixed(1)}h`);
 
   setTxt('lblTargetTop', `Target: ${monthTarget.toFixed(1)}%`);
   setTxt('lblCtModeTitle', ctMode);
   drawLine('chartDaily', dailyLabels.concat(['YTD']), dailyLtsData.concat([weightedLts]), dailyTargetData.concat([monthTarget]), dailySupData.concat([weightedSup]));
 
+  if (typeof renderMissingPriceAlerts === 'function') renderMissingPriceAlerts();
   renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, '', selYear);
 }
-// === KẾT THÚC JS 14B/20 ===
+// === KẾT THÚC JS 14B-2/20 ===
+
+
+
 
 // ============================================================================
 // === BẮT ĐẦU JS 14C/20: HỆ SỐ PEARSON & POPUP GIẢI THÍCH CÔNG THỨC CHI TIẾT ===
@@ -1492,15 +1613,19 @@ window.openFormulaExplainModal = function() {
   const s = latestInsightSnapshot;
   if (!s || !s.selMonthStr) return;
 
+  const ctFormulaStr = s.ctMode === 'CT'
+    ? `<code>Σ (Output × CT [phút/100pcs]) / 6000</code>`
+    : `<code>Σ (Output × NET_CT [phút/1pc]) / 60</code>`;
+
   document.getElementById('modalTitle').textContent = `📐 Giải Thích Công Thức & Số Liệu Phân Tích (${s.selMonthStr})`;
   document.getElementById('modalSubtitle').textContent = `Chuẩn Cycle Time đang áp dụng: ${s.ctMode} • Giá NC: $${s.rate.toFixed(1)}/giờ • Target: ${s.target.toFixed(1)}%`;
 
   document.getElementById('modalBodyContent').innerHTML = `
     <div class="modal-kpi-strip">
       <div class="m-stat"><small>1. Định mức CT (${s.ctMode})</small><b style="color:#06b6d4">${s.stdRatio.toFixed(1)}%</b></div>
-      <div class="m-stat"><small>2. Thực tế Direct</small><b style="color:#38bdf8">${s.dirRatio.toFixed(1)}%</b></div>
-      <div class="m-stat"><small>3. Thực tế Support</small><b style="color:#ec4899">${s.supRatio.toFixed(1)}%</b></div>
-      <div class="m-stat"><small>4. Tổng Labor/Sale</small><b style="color:${s.actRatio <= s.target ? '#10b981' : '#ef4444'}">${s.actRatio.toFixed(1)}%</b></div>
+      <div class="m-stat"><small>2. Tổng CP NC (HC+OT)</small><b style="color:#38bdf8">${s.dirRatio.toFixed(1)}%</b></div>
+      <div class="m-stat"><small>3. Rework (Bóc tách)</small><b style="color:#ec4899">${s.supRatio.toFixed(1)}%</b></div>
+      <div class="m-stat"><small>4. Tỷ lệ Labor/Sale</small><b style="color:${s.actRatio <= s.target ? '#10b981' : '#ef4444'}">${s.actRatio.toFixed(1)}%</b></div>
     </div>
 
     <div class="table-scroll" style="max-height:360px;">
@@ -1511,7 +1636,7 @@ window.openFormulaExplainModal = function() {
         <tbody>
           <tr>
             <td><b>Giờ Chuẩn (${s.ctMode})</b></td>
-            <td><code>Σ (Output × ${s.ctMode}) / 3600</code></td>
+            <td>${ctFormulaStr}</td>
             <td><b>${s.sumStdHrs.toFixed(1)}h</b></td>
             <td>Tổng giờ lý thuyết cần thiết để làm ra ${s.sumQty.toLocaleString()} pcs.</td>
           </tr>
@@ -1523,19 +1648,19 @@ window.openFormulaExplainModal = function() {
           </tr>
           <tr>
             <td><b>Hiệu suất nhân công (Eff %)</b></td>
-            <td><code>(Giờ Chuẩn / Giờ Direct) × 100%</code></td>
+            <td><code>(Giờ Chuẩn / Giờ HC+OT) × 100%</code></td>
             <td><b>${s.sumStdHrs.toFixed(1)}h / ${s.sumDirHrs.toFixed(1)}h = ${s.effPct.toFixed(1)}%</b></td>
-            <td>Dưới 95% nghĩa là thao tác chậm, chờ hàng hoặc phát sinh OT làm đội chi phí.</td>
+            <td>Phản ánh hiệu quả sử dụng tổng quỹ giờ Hành chính + OT thực tế.</td>
           </tr>
           <tr>
-            <td><b>Chênh lệch do Cost tăng</b></td>
-            <td><code>Thực tế (${s.actRatio.toFixed(1)}%) - Std (${s.stdRatio.toFixed(1)}%)</code></td>
-            <td><b>+${Math.max(0, s.actRatio - s.stdRatio).toFixed(1)}%</b></td>
-            <td>Gồm chênh lệch hiệu suất Direct (<b>+${Math.max(0, s.dirRatio - s.stdRatio).toFixed(1)}%</b>) + Support (<b>+${s.supRatio.toFixed(1)}%</b>).</td>
+            <td><b>Thất thoát Rework (Bóc tách)</b></td>
+            <td><code>(Giờ Rework × Giá NC) / Sales</code></td>
+            <td><b>${s.sumSupHrs.toFixed(1)}h ($${(s.sumSupHrs * s.rate).toFixed(1)}) = ${s.supRatio.toFixed(1)}%</b></td>
+            <td>Phần giờ & chi phí nằm trong quỹ HC+OT bị tiêu tốn cho việc không ra Output.</td>
           </tr>
           <tr>
             <td><b>Dự báo cuối tháng</b></td>
-            <td><code>Tổng CP lũy kế / Tổng Sales dự kiến</code></td>
+            <td><code>Tổng CP (HC+OT) lũy kế / Sales dự kiến</code></td>
             <td><b>${s.forecastPct.toFixed(1)}%</b> (Còn ${s.remWorkDays} ngày làm việc)</td>
             <td>Ước tính điểm chốt sổ cuối tháng nếu giữ nguyên nhịp độ hiện tại.</td>
           </tr>
@@ -1546,6 +1671,7 @@ window.openFormulaExplainModal = function() {
   document.getElementById('drillModal')?.classList.add('open');
 };
 // === KẾT THÚC JS 14C/20 ===
+
 // ============================================================================
 // === BẮT ĐẦU JS 14D/20: CHẨN ĐOÁN GỐC RỄ, DỰ BÁO & WEEKLY / MONTHLY         ===
 // ============================================================================
@@ -1568,7 +1694,7 @@ function renderDeepInsights(enriched, selMonthStr) {
   const sumStdCost = monthRows.reduce((a, b) => a + b.stdCost, 0);
   const sumDirCost = monthRows.reduce((a, b) => a + b.dCost, 0);
   const sumSupCost = monthRows.reduce((a, b) => a + b.sCost, 0);
-  const sumActCost = sumDirCost + sumSupCost;
+  const sumActCost = sumDirCost; // Tổng CP nhân công = Hành chính + OT
 
   const rate = monthRows[0].rate || 3.5;
   const target = monthRows[0].target || 7.5;
@@ -1596,14 +1722,14 @@ function renderDeepInsights(enriched, selMonthStr) {
   if (sumStdHrs <= 0) {
     rootHtml = `⚠️ Chưa khớp được dữ liệu <b>${ctMode}</b> cho mã hàng tháng này. Hãy nạp tab <b>Cycle time</b> trong Master Data để tách nguyên nhân Giá bán vs Cost.`;
   } else if (actRatio <= target) {
-    rootHtml = `✅ <b>ĐANG ĐẠT TARGET (${actRatio.toFixed(1)}% ≤ ${target.toFixed(1)}%):</b> Định mức ${ctMode} chiếm <b>${stdRatio.toFixed(1)}%</b>, dư biên độ an toàn <b>${(target - actRatio).toFixed(1)}%</b>.`;
+    rootHtml = `✅ <b>ĐANG ĐẠT TARGET (${actRatio.toFixed(1)}% ≤ ${target.toFixed(1)}%):</b> Định mức ${ctMode} chiếm <b>${stdRatio.toFixed(1)}%</b>, dư biên độ an toàn <b>${(target - actRatio).toFixed(1)}%</b> (Trong đó Rework thất thoát chiếm <b>${supRatio.toFixed(1)}%</b>).`;
   } else {
     const byLowPrice = Math.max(0, stdRatio - target);
     const byHighCost = Math.max(0, actRatio - Math.max(stdRatio, target));
     if (byLowPrice >= byHighCost) {
       rootHtml = `⚠️ <b>Không đạt chủ yếu do GIÁ BÁN THẤP / CT DÀI:</b> Riêng định mức ${ctMode} đã chiếm <b>${stdRatio.toFixed(1)}%</b> (vượt Target <b>+${byLowPrice.toFixed(1)}%</b>).`;
     } else {
-      rootHtml = `⚠️ <b>Không đạt chủ yếu do COST NHÂN CÔNG TĂNG (+${byHighCost.toFixed(1)}%):</b> Định mức ${ctMode} chỉ <b>${stdRatio.toFixed(1)}%</b>, đội chi phí từ hiệu suất (${effPct.toFixed(1)}%) & Support (${supRatio.toFixed(1)}%).`;
+      rootHtml = `⚠️ <b>Không đạt chủ yếu do COST NHÂN CÔNG TĂNG (+${byHighCost.toFixed(1)}%):</b> Định mức ${ctMode} chỉ <b>${stdRatio.toFixed(1)}%</b>, đội chi phí do Hiệu suất đạt ${effPct.toFixed(1)}% (trong đó giờ Rework không ra Output chiếm <b>${supRatio.toFixed(1)}%</b>).`;
     }
   }
 
@@ -1628,7 +1754,7 @@ function renderDeepInsights(enriched, selMonthStr) {
     const needCutHours = excessCost / rate;
     const needExtraSales = (sumActCost / (target / 100)) - sumSales;
     const cutPerRemDay = remWorkDays > 0 ? (needCutHours / remWorkDays) : needCutHours;
-    actionHtml = `💡 Để về đúng <b>${target.toFixed(1)}%</b>, cần cắt giảm <b>${needCutHours.toFixed(1)}h</b> (~<b>${cutPerRemDay.toFixed(1)}h/ngày</b> còn lại, tương đương giảm <b>${Math.ceil(cutPerRemDay / 8)} OP</b> Support/OT) hoặc tăng thêm <b>$${needExtraSales.toFixed(0)}</b> doanh thu.`;
+    actionHtml = `💡 Để về đúng <b>${target.toFixed(1)}%</b>, cần cắt giảm <b>${needCutHours.toFixed(1)}h</b> (~<b>${cutPerRemDay.toFixed(1)}h/ngày</b> còn lại, tương đương giảm <b>${Math.ceil(cutPerRemDay / 8)} OP</b> Rework/OT) hoặc tăng thêm <b>$${needExtraSales.toFixed(0)}</b> doanh thu.`;
   }
 
   box.innerHTML = `
@@ -1667,7 +1793,7 @@ function renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, selSup
     const wKey = 'W' + String(x.week).padStart(2, '0');
     if (!weekMap[wKey]) weekMap[wKey] = { sales: 0, cost: 0, target: x.target };
     weekMap[wKey].sales += x.sales;
-    weekMap[wKey].cost += (x.dCost + x.sCost);
+    weekMap[wKey].cost += x.dCost; // Tổng CP nhân công = Hành chính + OT
     weekMap[wKey].target = x.target;
   });
 
@@ -1694,7 +1820,7 @@ function renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, selSup
     const mPrefix = `${activeYearStr}-${String(m).padStart(2, '0')}`;
     const rowsM = enriched.filter(x => x.date && x.date.startsWith(mPrefix) && x.sales > 0);
     const sumSales = rowsM.reduce((a, b) => a + b.sales, 0);
-    const sumTotalCost = rowsM.reduce((a, b) => a + b.dCost + b.sCost, 0);
+    const sumTotalCost = rowsM.reduce((a, b) => a + b.dCost, 0); // Tổng CP nhân công = HC + OT
     const sumSupCost = rowsM.reduce((a, b) => a + b.sCost, 0);
 
     monthLabels.push('T' + m);
@@ -1719,8 +1845,9 @@ function renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, selSup
 }
 // === KẾT THÚC JS 14D/20 ===
 
+
 // ============================================================================
-// === BẮT ĐẦU JS 15A/20: BIỂU ĐỒ TƯƠNG QUAN DOANH THU & CHI PHÍ (ĐỒNG BỘ MÀU) ===
+// === BẮT ĐẦU JS 15A/20: BIỂU ĐỒ TƯƠNG QUAN DOANH THU & CHI PHÍ (HC + OT)     ===
 // ============================================================================
 function drawCorrelationChart(enriched, selMonthStr) {
   if (typeof Chart === 'undefined') return;
@@ -1734,10 +1861,10 @@ function drawCorrelationChart(enriched, selMonthStr) {
   const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
   const linePurple = isDark ? '#a855f7' : '#6366f1';
 
-  const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.sales > 0 || x.dCost + x.sCost > 0));
+  const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.sales > 0 || x.dCost > 0));
   const labels = activeDays.map(x => x.date.slice(5));
   const salesArr = activeDays.map(x => Number(x.sales.toFixed(1)));
-  const costArr = activeDays.map(x => Number((x.dCost + x.sCost).toFixed(1)));
+  const costArr = activeDays.map(x => Number(x.dCost.toFixed(1))); // CP HC + OT không đổi
 
   const rVal = computePearsonCorr(salesArr, costArr);
   const corrBadge = document.getElementById('lblCorrelationStat');
@@ -1763,7 +1890,7 @@ function drawCorrelationChart(enriched, selMonthStr) {
         },
         {
           type: 'line',
-          label: 'Chi phí NC ($)',
+          label: 'Chi phí NC HC+OT ($)',
           data: costArr,
           valueUnit: '$',
           labelOffsetY: -8,
@@ -1798,6 +1925,7 @@ function drawCorrelationChart(enriched, selMonthStr) {
   });
 }
 // === KẾT THÚC JS 15A/20 ===
+
 
 // ============================================================================
 // === BẮT ĐẦU JS 15B/20: BIỂU ĐỒ GIỜ CHUẨN VS THỰC TẾ & HIỆU SUẤT (%)        ===
@@ -1966,7 +2094,7 @@ function drawSupportParetoChart(groupedEntries, activeDaysCount) {
 // === KẾT THÚC JS 16A/20 ===
 
 // ============================================================================
-// === BẮT ĐẦU JS 16B/20: HÀM RENDER BẢNG PHÂN TÍCH & HỖ TRỢ / REWORK         ===
+// === BẮT ĐẦU JS 16B/20: HÀM RENDER BẢNG PHÂN TÍCH & BÓC TÁCH REWORK         ===
 // ============================================================================
 function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
   if (typeof syncDonutRings === 'function') syncDonutRings();
@@ -1995,7 +2123,7 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
       if (!projAgg[tx.prodDate]) projAgg[tx.prodDate] = { qty: 0, sales: 0, stdHrs: 0 };
       projAgg[tx.prodDate].qty += tx.qty;
       projAgg[tx.prodDate].sales += tx.sales;
-      projAgg[tx.prodDate].stdHrs += (tx.qty * getPartStdSeconds(tx.partNumber, ctMode)) / 3600;
+      projAgg[tx.prodDate].stdHrs += calcPartStdHours(tx.partNumber, tx.qty, ctMode);
     });
 
     baseRows = Object.keys(projAgg).sort().map(d => {
@@ -2003,9 +2131,8 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
       const q = projAgg[d].qty;
       const s = projAgg[d].sales;
       const stH = projAgg[d].stdHrs;
-      const totalPunch = directHoursMap[d] || 0;
+      const dH = directHoursMap[d] || 0;
       const sH = supportHoursMap[d] || 0;
-      const dH = Math.max(0, totalPunch - sH);
       const stC = stH * rate;
       const dC = dH * rate;
       const sC = sH * rate;
@@ -2014,7 +2141,7 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
         qty: q, sales: s, stdHrs: stH, dHrs: dH, sHrs: sH, rate,
         target: Number(target.toFixed(1)),
         stdCost: stC, dCost: dC, sCost: sC,
-        ltsPct: s > 0 ? Number((((dC + sC) / s) * 100).toFixed(1)) : 0,
+        ltsPct: s > 0 ? Number(((dC / s) * 100).toFixed(1)) : 0,
         stdLtsPct: s > 0 ? Number(((stC / s) * 100).toFixed(1)) : 0,
         supPct: s > 0 ? Number(((sC / s) * 100).toFixed(1)) : 0,
         dirPct: s > 0 ? Number(((dC / s) * 100).toFixed(1)) : 0,
@@ -2062,7 +2189,7 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
   const avgDailyOpsTotal = sumOps / selectedDayCount;
 
   const supBadge = document.getElementById('lblSupportTotalBadge');
-  if (supBadge) supBadge.textContent = `Tổng: ${sumH.toFixed(1)}h (${sumOps.toFixed(1)} OPs • TB ${avgDailyOpsTotal.toFixed(1)} OPs/ngày)`;
+  if (supBadge) supBadge.textContent = `Tổng thất thoát: ${sumH.toFixed(1)}h (${sumOps.toFixed(1)} OPs • TB ${avgDailyOpsTotal.toFixed(1)} OPs/ngày)`;
 
   const tbodySup = document.getElementById('tbodySupportSummary');
   if (tbodySup) {
@@ -2107,6 +2234,7 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
   renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, shiftHrs, anaProj, ctMode);
 }
 // === KẾT THÚC JS 16B/20 ===
+
 
 // ============================================================================
 // === BẮT ĐẦU JS 17A/20: BẢNG ACTION PLAN & BẢNG PHÂN TÍCH NGÀY              ===
@@ -2175,6 +2303,7 @@ function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, s
     }).join('');
   }
 // === KẾT THÚC JS 17A/20 ===
+  
 // ============================================================================
 // === BẮT ĐẦU JS 17B/20: CẬP NHẬT 4 PANEL CHỈ SỐ TRÊN TAB BẢNG PHÂN TÍCH     ===
 // ============================================================================
@@ -2184,7 +2313,8 @@ function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, s
   const totAnaSales = validAna.reduce((a, b) => a + b.sales, 0);
   const totAnaDirCost = validAna.reduce((a, b) => a + b.dCost, 0);
   const totAnaSupCost = validAna.reduce((a, b) => a + b.sCost, 0);
-  const totAnaCost = totAnaDirCost + totAnaSupCost;
+  // Tổng CP nhân công = CP Hành chính + OT (không cộng trùng Rework)
+  const totAnaCost = totAnaDirCost;
   const totAnaStdH = validAna.reduce((a, b) => a + b.stdHrs, 0);
   const totAnaDirH = validAna.reduce((a, b) => a + b.dHrs, 0);
   const avgAnaLts = totAnaSales > 0 ? ((totAnaCost / totAnaSales) * 100).toFixed(1) : '0.0';
@@ -2203,7 +2333,7 @@ function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, s
   setAnaTxt('anaPassDaysVal', `${passDays} / ${validAna.length} ngày`);
   setAnaTxt('anaAvgLtsDesc', `${avgAnaLts}%`);
   setAnaTxt('anaSalesCostVal', `$${(totAnaSales / 1000).toFixed(1)}k / $${totAnaCost.toFixed(0)}`);
-  setAnaTxt('anaNetMarginDesc', `Direct: ${totAnaDirH.toFixed(1)}h • Sup: ${sumH.toFixed(1)}h`);
+  setAnaTxt('anaNetMarginDesc', `HC+OT: ${totAnaDirH.toFixed(1)}h • Rework: ${sumH.toFixed(1)}h`);
   setAnaTxt('anaEffAvgBadge', `Eff: ${avgAnaEff}%`);
   setAnaTxt('anaHoursDiffVal', `${totAnaStdH.toFixed(1)}h / ${totAnaDirH.toFixed(1)}h`);
   setAnaTxt('anaHoursLostDesc', `${(totAnaStdH - totAnaDirH).toFixed(1)}h`);
@@ -2214,6 +2344,8 @@ function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, s
   renderKaizenMenuTab();
 }
 // === KẾT THÚC JS 17B/20 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 18A/20: POPUP GIẢI THÍCH CÔNG THỨC 4 PANEL PHÂN TÍCH (P.1)  ===
 // ============================================================================
@@ -2280,17 +2412,22 @@ window.openAnalysisPanelDetail = function(panelType) {
     `;
   }
 // === KẾT THÚC JS 18A/20 ===
+  
+  
 // ============================================================================
 // === BẮT ĐẦU JS 18B/20: POPUP GIẢI THÍCH CÔNG THỨC 4 PANEL PHÂN TÍCH (P.2)  ===
 // ============================================================================
   else if (panelType === 'STD_VS_DIR') {
+    const formulaDesc = c.ctMode === 'CT'
+      ? `<code>Σ (Output × CT [phút/100pcs]) / 6000</code>`
+      : `<code>Σ (Output × NET_CT [phút/1pc]) / 60</code>`;
     modalTitle.textContent = `⏱️ Giải Thích Chỉ Số: Giờ Chuẩn (${c.ctMode}) vs Giờ Thực Tế Direct`;
     modalSub.textContent = scopeLabel;
     modalBody.innerHTML = `
       <div class="summary-box" style="line-height:1.6;">
         <b>📐 Cách tính & Lưu ý quan trọng:</b><br>
-        • <b>Giờ Chuẩn (${c.ctMode}):</b> <code>Σ (Sản lượng Output × ${c.ctMode} [giây]) / 3600 = ${c.totAnaStdH.toFixed(1)}h</code>. <i>(Lưu ý: Nếu con số này nhỏ bất thường so với Giờ Direct, hãy kiểm tra xem đã nạp đủ tab <b>Cycle time</b> cho tất cả Part Number trong Master Data chưa).</i><br>
-        • <b>Giờ Thực Tế Direct:</b> Tổng giờ chấm công trực tiếp trong các ngày có sản xuất = <b>${c.totAnaDirH.toFixed(1)}h</b>.<br>
+        • <b>Giờ Chuẩn (${c.ctMode}):</b> ${formulaDesc} = <b>${c.totAnaStdH.toFixed(1)}h</b>.<br>
+        • <b>Giờ Thực Tế Direct (HC + OT):</b> Tổng giờ hành chính + tăng ca thực tế đã trả = <b>${c.totAnaDirH.toFixed(1)}h</b>.<br>
         • <b>Hiệu suất TB (Eff):</b> <code>(${c.totAnaStdH.toFixed(1)}h / ${c.totAnaDirH.toFixed(1)}h) × 100% = ${c.avgAnaEff}%</code> • Chênh lệch: <b>${(c.totAnaStdH - c.totAnaDirH).toFixed(1)}h</b>.
       </div>
       <div class="table-scroll" style="max-height:280px;">
@@ -2313,7 +2450,7 @@ window.openAnalysisPanelDetail = function(panelType) {
     modalBody.innerHTML = `
       <div class="summary-box" style="line-height:1.6;">
         <b>📐 Cách tính từng chỉ số trên Panel:</b><br>
-        • <b>Tổng giờ & Chi phí Hỗ trợ:</b> Tổng hợp toàn bộ các dòng phát sinh trong vùng lọc = <b>${c.sumH.toFixed(1)}h</b> (tương đương <b>${(c.sumH / c.shiftHrs).toFixed(1)} OPs</b> theo ca ${c.shiftHrs}h, chi phí <b>$${c.sumCost.toFixed(1)}</b>).<br>
+        • <b>Tổng giờ & Chi phí Hỗ trợ (Bóc tách thất thoát):</b> Tổng hợp toàn bộ các dòng phát sinh trong vùng lọc = <b>${c.sumH.toFixed(1)}h</b> (tương đương <b>${(c.sumH / c.shiftHrs).toFixed(1)} OPs</b> theo ca ${c.shiftHrs}h, chi phí <b>$${c.sumCost.toFixed(1)}</b>).<br>
         • <b>Tỷ trọng doanh thu:</b> <code>($${c.sumCost.toFixed(1)} / $${c.totAnaSales.toFixed(1)}) × 100% = ${c.supSalesPct}% Sales</code>.
       </div>
       <div class="table-scroll" style="max-height:280px;">
@@ -2335,6 +2472,8 @@ window.openAnalysisPanelDetail = function(panelType) {
   document.getElementById('drillModal')?.classList.add('open');
 };
 // === KẾT THÚC JS 18B/20 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 19A/20: SỔ TAY KAIZEN & BẢNG PARETO TOP 10 MÃ HÀNG          ===
 // ============================================================================
@@ -2433,11 +2572,11 @@ window.renderParetoTopParts = function() {
   });
 
   const list = Object.values(partMap).map(p => {
-    const sec = getPartStdSeconds(p.pn, ctMode);
-    const stdHrs = (p.qty * sec) / 3600;
+    const stdHrs = calcPartStdHours(p.pn, p.qty, ctMode);
     const stdCost = stdHrs * rate;
     const ratio = p.sales > 0 ? (stdCost / p.sales) * 100 : 0;
-    return { ...p, sec, stdHrs, stdCost, ratio };
+    const ctLabel = getPartStdDisplayInfo(p.pn, ctMode);
+    return { ...p, ctLabel, stdHrs, stdCost, ratio };
   });
 
   const totalAllCost = list.reduce((a, b) => a + b.stdCost, 0);
@@ -2460,7 +2599,7 @@ window.renderParetoTopParts = function() {
         <td><b>${p.pn}</b></td>
         <td>${p.qty.toLocaleString()}</td>
         <td>$${p.sales.toFixed(1)}</td>
-        <td>${p.sec.toFixed(1)}s</td>
+        <td>${p.ctLabel}</td>
         <td>${p.stdHrs.toFixed(1)}h</td>
         <td><b>$${p.stdCost.toFixed(1)}</b></td>
         <td style="color:${p.ratio > 8 ? '#ef4444' : '#10b981'};font-weight:700;">${p.ratio.toFixed(1)}%</td>
@@ -2473,6 +2612,8 @@ window.renderParetoTopParts = function() {
   }).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--text-muted);">Chưa có dữ liệu sản xuất trong tháng ${selMonthStr}.</td></tr>`;
 };
 // === KẾT THÚC JS 19A/20 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 19B/20: CÔNG CỤ MÔ PHỎNG KỊCH BẢN "WHAT-IF"                 ===
 // ============================================================================
@@ -2534,17 +2675,18 @@ window.runWhatIfSimulation = function() {
   const workedDays = Math.max(1, 26 - (s.remWorkDays || 0));
   const avgUnitPrice = s.sumQty > 0 ? (s.sumSales / s.sumQty) : 0;
 
+  // Tổng chi phí nhân công gốc = Tổng CP Hành chính + OT (đã bao gồm Rework)
+  const origTotalCost = (s.actRatio / 100) * s.sumSales;
   const origSupCost = (s.supRatio / 100) * s.sumSales;
-  const origDirCost = (s.dirRatio / 100) * s.sumSales;
-  const origTotalCost = origSupCost + origDirCost;
 
+  // Nếu cắt giảm X% Rework thì quỹ giờ HC+OT cũng giảm tương ứng phần thất thoát đó
   const savedSupCost = origSupCost * (cutSupPct / 100);
-  const savedDirCost = Math.min(origDirCost, cutDirOps * 8 * workedDays * s.rate);
+  const savedDirCost = cutDirOps * 8 * workedDays * s.rate;
   const newTotalCost = Math.max(0, origTotalCost - savedSupCost - savedDirCost);
 
   const newSales = s.sumSales * (1 + boostSalesPct / 100) + (extraPcs * avgUnitPrice);
   const newRatio = newSales > 0 ? (newTotalCost / newSales) * 100 : 0;
-  const noReworkRatio = s.sumSales > 0 ? (origDirCost / s.sumSales) * 100 : 0;
+  const noReworkRatio = s.sumSales > 0 ? (Math.max(0, origTotalCost - origSupCost) / s.sumSales) * 100 : 0;
 
   const targetMaxCost = (s.target / 100) * newSales;
   const gapDollar = newTotalCost - targetMaxCost;
@@ -2568,7 +2710,7 @@ window.runWhatIfSimulation = function() {
   const ansBox = document.getElementById('simAnswerBox');
   if (ansBox) {
     ansBox.innerHTML = `
-      • <b>Nếu không có Rework/Support:</b> Labor to Sale chỉ còn <b style="color:#38bdf8">${noReworkRatio.toFixed(1)}%</b> (giảm được <b>${(s.actRatio - noReworkRatio).toFixed(1)}%</b>).<br>
+      • <b>Nếu loại bỏ 100% thất thoát Rework/Support:</b> Labor to Sale sẽ giảm về <b style="color:#38bdf8">${noReworkRatio.toFixed(1)}%</b> (giảm được <b>${(s.actRatio - noReworkRatio).toFixed(1)}%</b>).<br>
       • ${gapDollar <= 0
         ? `<span style="color:#10b981;font-weight:700;">✅ Kịch bản này ĐẠT TARGET (${newRatio.toFixed(1)}% ≤ ${s.target.toFixed(1)}%), dư an toàn $${Math.abs(gapDollar).toFixed(1)}.</span>`
         : `<span style="color:#f59e0b;font-weight:700;">📌 Để về đúng ${s.target.toFixed(1)}%:</span> Cần giảm thêm <b>${needMoreOps.toFixed(1)} OPs</b> HOẶC tăng thêm <b>${needMorePcs.toLocaleString()} pcs</b> (~$${needMoreSales.toFixed(0)} doanh thu).`
@@ -2577,6 +2719,8 @@ window.runWhatIfSimulation = function() {
   }
 };
 // === KẾT THÚC JS 19B/20 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 20A/20: ĐỒNG BỘ 2 CHIỀU & SỰ KIỆN CHUYỂN TAB MENU           ===
 // ============================================================================
@@ -2765,3 +2909,210 @@ if (document.readyState === 'loading') {
   initLaborToSaleApp();
 }
 // === KẾT THÚC JS 20B/20 ===
+
+
+// ============================================================================
+// === BẮT ĐẦU JS 21/20: CẢNH BÁO, TÌM KIẾM, SỬA & XÓA MÃ HÀNG THIẾU ĐƠN GIÁ ===
+// ============================================================================
+function getMissingPricePartsList() {
+  const missingMap = {};
+
+  Object.values(outputHistoryMap).forEach(tx => {
+    const pn = cleanKey(tx.partNumber);
+    if (!pn) return;
+
+    const masterPr = Number(masterDB.prices[pn] || 0);
+    const txPr = Number(tx.unitPrice || 0);
+
+    // Nếu Master Data đã có giá nhưng giao dịch chưa cập nhật thì tự động áp giá
+    if (txPr <= 0 && masterPr > 0) {
+      tx.unitPrice = masterPr;
+      tx.sales = Number((tx.qty * masterPr).toFixed(4));
+      return;
+    }
+
+    if (txPr <= 0) {
+      if (!missingMap[pn]) {
+        missingMap[pn] = {
+          pn: pn,
+          project: tx.project || (masterDB.partInfo[pn]?.project) || 'Khác',
+          rowCount: 0,
+          totalQty: 0
+        };
+      }
+      missingMap[pn].rowCount += 1;
+      missingMap[pn].totalQty += Number(tx.qty || 0);
+    }
+  });
+
+  return Object.values(missingMap).sort((a, b) => b.totalQty - a.totalQty);
+}
+
+window.renderMissingPriceAlerts = function() {
+  const allMissing = getMissingPricePartsList();
+  const count = allMissing.length;
+
+  // 1. Gắn biểu tượng cảnh báo ⚠️ trực tiếp lên nút Menu "Nhập Dữ Liệu"
+  const navImportBtn = document.querySelector('.nav-btn[data-tab="tab-import"]');
+  if (navImportBtn) {
+    let badge = navImportBtn.querySelector('.nav-warn-badge');
+    if (count > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'nav-warn-badge';
+        badge.style.cssText = 'background:#ef4444;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:10px;margin-left:6px;vertical-align:middle;';
+        navImportBtn.appendChild(badge);
+      }
+      badge.textContent = `⚠️ ${count}`;
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  // 2. Cập nhật huy hiệu số lượng trên thẻ Cảnh báo
+  const cardBadge = document.getElementById('missingPriceCountBadge');
+  if (cardBadge) {
+    if (count > 0) {
+      cardBadge.textContent = `⚠️ ${count} mã thiếu đơn giá`;
+      cardBadge.style.background = 'rgba(239, 68, 68, 0.15)';
+      cardBadge.style.color = '#ef4444';
+    } else {
+      cardBadge.textContent = '✅ Đủ 100% đơn giá';
+      cardBadge.style.background = 'rgba(16, 185, 129, 0.15)';
+      cardBadge.style.color = '#10b981';
+    }
+  }
+
+  // 3. Lọc theo ô tìm kiếm và vẽ bảng
+  const tbody = document.getElementById('tbodyMissingPrices');
+  if (!tbody) return;
+
+  const kw = (document.getElementById('missingPriceSearch')?.value || '').trim().toLowerCase();
+  const filtered = allMissing.filter(item =>
+    !kw || item.pn.toLowerCase().includes(kw) || item.project.toLowerCase().includes(kw)
+  );
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = count === 0
+      ? `<tr><td colspan="7" style="text-align: center; color: #10b981; font-weight: 600;">✅ Tuyệt vời! Tất cả mã thành phẩm trong Output đều đã có đơn giá.</td></tr>`
+      : `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Không tìm thấy mã hàng nào khớp với từ khóa "${kw}".</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((item, idx) => {
+    const safeId = item.pn.replace(/[^a-zA-Z0-9]/g, '_');
+    return `
+      <tr>
+        <td><b>${idx + 1}</b></td>
+        <td>${item.project}</td>
+        <td><b style="color: #f59e0b;">${item.pn}</b></td>
+        <td>${item.rowCount} dòng</td>
+        <td><b>${item.totalQty.toLocaleString()} pcs</b></td>
+        <td>
+          <input type="number" step="0.0001" min="0" id="inpPrice_${safeId}" placeholder="VD: 12.50"
+            onkeydown="if(event.key==='Enter') saveSingleMissingPrice('${item.pn}')"
+            style="width: 130px; padding: 6px 8px; border-radius: 6px; border: 1px solid #38bdf8; background: var(--input-bg); color: var(--text-color); font-weight: 700;">
+        </td>
+        <td>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn-mini btn-accent" onclick="saveSingleMissingPrice('${item.pn}')" title="Lưu đơn giá và tính lại doanh thu">💾 Lưu giá</button>
+            <button type="button" class="btn-del" onclick="deleteMissingPricePart('${item.pn}')" title="Xóa các dòng Output của mã này">🗑️ Xóa</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+};
+
+window.saveSingleMissingPrice = async function(pn) {
+  const safeId = pn.replace(/[^a-zA-Z0-9]/g, '_');
+  const inp = document.getElementById(`inpPrice_${safeId}`);
+  const newPrice = parseFloat(String(inp?.value || '0').replace(',', '.'));
+
+  if (!newPrice || newPrice <= 0) {
+    alert(`⚠️ Vui lòng nhập đơn giá hợp lệ (> 0) cho mã ${pn}!`);
+    inp?.focus();
+    return;
+  }
+
+  // 1. Cập nhật vào Master Price cục bộ
+  masterDB.prices[pn] = newPrice;
+  masterDB.rawArrays.prices = Object.entries(masterDB.prices).map(([k, v]) => [k, v]);
+
+  // 2. Tính lại toàn bộ Doanh thu (Sales) cho mã này trong Output
+  let updatedRowsCount = 0;
+  Object.values(outputHistoryMap).forEach(tx => {
+    if (cleanKey(tx.partNumber) === pn) {
+      tx.unitPrice = newPrice;
+      tx.sales = Number((tx.qty * newPrice).toFixed(4));
+      updatedRowsCount++;
+    }
+  });
+
+  refreshAllUI(true);
+
+  // 3. Đồng bộ ngay lên Google Sheet (cả Master_Price và Output_History)
+  if (appConfig.urlGas) {
+    const statusEl = document.getElementById('syncStatus');
+    if (statusEl) statusEl.textContent = `⏳ Đang lưu giá mã ${pn}...`;
+    try {
+      await fetch(appConfig.urlGas, {
+        method: 'POST',
+        body: JSON.stringify({
+          masterData: { prices: masterDB.rawArrays.prices },
+          replaceAllTransactions: Object.values(outputHistoryMap)
+        })
+      });
+      if (statusEl) statusEl.textContent = `✅ Đã cập nhật giá $${newPrice} cho ${pn} (${updatedRowsCount} dòng)`;
+    } catch (err) {
+      console.error('Lỗi đồng bộ giá mới:', err);
+      if (statusEl) statusEl.textContent = '⚠️ Đã cập nhật trên web nhưng lỗi mạng khi gửi lên Sheet';
+    }
+  }
+};
+
+window.deleteMissingPricePart = async function(pn) {
+  if (!confirm(`Bạn có chắc muốn XÓA toàn bộ các giao dịch Output của mã "${pn}" (đang thiếu giá) không?`)) return;
+
+  let deletedCount = 0;
+  Object.keys(outputHistoryMap).forEach(key => {
+    if (cleanKey(outputHistoryMap[key].partNumber) === pn) {
+      delete outputHistoryMap[key];
+      deletedCount++;
+    }
+  });
+
+  refreshAllUI(true);
+
+  if (appConfig.urlGas && deletedCount > 0) {
+    const statusEl = document.getElementById('syncStatus');
+    if (statusEl) statusEl.textContent = `⏳ Đang xóa ${deletedCount} dòng của ${pn} trên Sheet...`;
+    try {
+      await fetch(appConfig.urlGas, {
+        method: 'POST',
+        body: JSON.stringify({
+          replaceAllTransactions: Object.values(outputHistoryMap)
+        })
+      });
+      if (statusEl) statusEl.textContent = `✅ Đã xóa ${deletedCount} dòng của mã ${pn}`;
+    } catch (err) {
+      console.error('Lỗi xóa dòng Output:', err);
+    }
+  }
+};
+
+window.exportMissingPricesExcel = function() {
+  const list = getMissingPricePartsList();
+  if (list.length === 0) return alert('✅ Không có mã hàng nào bị thiếu đơn giá!');
+  if (typeof XLSX === 'undefined') return alert('Thư viện Excel chưa sẵn sàng!');
+
+  const wsData = [
+    ['Part Number', 'Project', 'So_Dong_Output', 'Tong_San_Luong', 'Price'],
+    ...list.map(x => [x.pn, x.project, x.rowCount, x.totalQty, ''])
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb, ws, 'Missing_Prices');
+  XLSX.writeFile(wb, `Danh_Sach_Ma_Thieu_Gia_${new Date().toISOString().slice(0, 10)}.xlsx`);
+};
+// === KẾT THÚC JS 21/20 ===
