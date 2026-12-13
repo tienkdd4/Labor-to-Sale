@@ -701,7 +701,7 @@ function ensureChartJsLoaded(callback) {
   if (!isChartJsLoading) {
     isChartJsLoading = true;
     const sc = document.createElement('script');
-    sc.src = 'https://jsdelivr.net';
+        sc.src = 'https://cloudflare.com';
     sc.onload = () => {
       isChartJsLoading = false;
       if (typeof refreshAllUI === 'function') refreshAllUI(true);
