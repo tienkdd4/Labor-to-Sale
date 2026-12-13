@@ -1,19 +1,19 @@
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 1/4: NỀN XANH NGỌC DỊU NHẸ (LIGHT) & AURORA (DARK MODE)    === */
+/* === BẮT ĐẦU CSS 1/5: NỀN XÁM TRUNG TÍNH DỊU MẮT (LIGHT) & AURORA (DARK)    === */
 /* ============================================================================ */
 :root {
-  --bg-page: #f4f7f7;
+  --bg-page: #d5d9df;
   --text-main: #0f172a;
-  --text-muted: #475569;
-  --card-bg: rgba(255, 255, 255, 0.72);
-  --card-border: rgba(255, 255, 255, 0.92);
-  --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --input-bg: rgba(255, 255, 255, 0.82);
-  --input-border: rgba(203, 213, 225, 0.85);
-  --table-head: rgba(244, 248, 248, 0.9);
-  --table-hover: rgba(13, 148, 136, 0.06);
-  --ring-hole: #ffffff;
-  --hero-grad: linear-gradient(125deg, rgba(19, 78, 74, 0.88) 0%, rgba(15, 118, 110, 0.85) 50%, rgba(14, 116, 144, 0.88) 100%);
+  --text-muted: #334155;
+  --card-bg: rgba(248, 250, 252, 0.80);
+  --card-border: rgba(255, 255, 255, 0.78);
+  --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --input-bg: rgba(255, 255, 255, 0.86);
+  --input-border: rgba(148, 163, 184, 0.55);
+  --table-head: rgba(235, 239, 245, 0.94);
+  --table-hover: rgba(71, 85, 105, 0.08);
+  --ring-hole: #f1f5f9;
+  --hero-grad: linear-gradient(125deg, rgba(30, 41, 59, 0.94) 0%, rgba(51, 65, 85, 0.92) 50%, rgba(15, 23, 42, 0.95) 100%);
 }
 
 body.dark-mode {
@@ -44,7 +44,7 @@ body {
   transition: background 0.25s ease, color 0.25s ease;
 }
 
-/* LỚP NỀN SƯƠNG MỜ XANH NGỌC NHẠT RẤT DỊU MẮT CHO GIAO DIỆN SÁNG (LIGHT MODE) */
+/* LỚP NỀN SƯƠNG MỜ XÁM TRUNG TÍNH TRẦM ẤM, CHỐNG CHÓI CHO LIGHT MODE */
 body::before {
   content: '';
   position: fixed;
@@ -52,11 +52,11 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 12% 18%, rgba(45, 212, 191, 0.10) 0%, transparent 52%),
-    radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.10) 0%, transparent 52%),
-    radial-gradient(circle at 50% 55%, rgba(204, 251, 241, 0.18) 0%, transparent 60%),
-    radial-gradient(circle at 85% 88%, rgba(94, 234, 212, 0.10) 0%, transparent 50%),
-    linear-gradient(135deg, #f6f9f9 0%, #f3f8f8 50%, #f4f7fa 100%);
+    radial-gradient(circle at 12% 18%, rgba(148, 163, 184, 0.22) 0%, transparent 52%),
+    radial-gradient(circle at 88% 22%, rgba(100, 116, 139, 0.18) 0%, transparent 52%),
+    radial-gradient(circle at 50% 55%, rgba(226, 232, 240, 0.35) 0%, transparent 60%),
+    radial-gradient(circle at 85% 88%, rgba(148, 163, 184, 0.20) 0%, transparent 50%),
+    linear-gradient(135deg, #cfd5dc 0%, #dadfe5 50%, #cdd3db 100%);
 }
 
 /* LỚP NỀN AURORA NEON CHO GIAO DIỆN TỐI (DARK MODE) */
@@ -81,9 +81,9 @@ body.dark-mode::before {
   border-radius: 20px;
   padding: 16px 20px 14px;
   color: #ffffff;
-  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   margin-bottom: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .hero-prism-bg {
@@ -98,7 +98,7 @@ body.dark-mode::before {
   top: -40%;
   width: 60%;
   height: 190%;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16), rgba(56, 189, 248, 0.14) 45%, transparent 72%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.12), rgba(148, 163, 184, 0.14) 45%, transparent 72%);
   transform: rotate(-12deg);
   filter: blur(22px);
 }
@@ -109,11 +109,11 @@ body.dark-mode::before {
   width: 125px;
   height: 125px;
   border-radius: 26px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(8px);
   transform: rotate(22deg);
-  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.12);
   animation: floatPrism 7s ease-in-out infinite;
 }
 .prism-cube-inner {
@@ -123,8 +123,8 @@ body.dark-mode::before {
   width: 85px;
   height: 85px;
   border-radius: 20px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(16, 185, 129, 0.1));
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(148, 163, 184, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.16);
   transform: rotate(-15deg);
   animation: floatPrism 5s ease-in-out infinite reverse;
 }
@@ -141,10 +141,8 @@ body.dark-mode::before {
   align-items: center;
   gap: 14px;
 }
-.hero-brand-center {
-  text-align: center;
-}
-.greeting-text { font-size: 12px; color: #ccfbf1; font-weight: 600; letter-spacing: 0.3px; }
+.hero-brand-center { text-align: center; }
+.greeting-text { font-size: 12px; color: #e2e8f0; font-weight: 600; letter-spacing: 0.3px; }
 body.dark-mode .greeting-text { color: #f9a8d4; }
 .main-title {
   margin: 3px 0 0;
@@ -152,16 +150,14 @@ body.dark-mode .greeting-text { color: #f9a8d4; }
   font-weight: 900;
   letter-spacing: 0.6px;
   color: #ffffff;
-  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.3);
 }
 body.dark-mode .main-title {
   text-shadow: 0 0 20px rgba(236, 72, 153, 0.75), 0 0 36px rgba(56, 189, 248, 0.6);
 }
-/* === KẾT THÚC CSS 1/4 === */
-
-
+/* === KẾT THÚC CSS 1/5 === */
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 2/4: HÀNG MENU DƯỚI & BỘ LỌC NỔI TRÊN CÙNG (Z-INDEX CAO)   === */
+/* === BẮT ĐẦU CSS 2/5: HÀNG MENU DƯỚI & BỘ LỌC NỔI TRÊN CÙNG (Z-INDEX CAO)   === */
 /* ============================================================================ */
 .hero-bottom-bar {
   position: relative;
@@ -184,8 +180,8 @@ body.dark-mode .main-title {
 
 .widget-pill {
   display: flex; align-items: center; gap: 9px;
-  background: rgba(15, 23, 42, 0.42);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(8px);
   padding: 7px 13px; border-radius: 13px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
@@ -196,7 +192,7 @@ body.dark-mode .main-title {
 
 .theme-toggle-btn {
   background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: #ffffff;
   padding: 7px 13px; border-radius: 12px;
   font-size: 12px; font-weight: 700; cursor: pointer;
@@ -206,14 +202,14 @@ body.dark-mode .main-title {
 
 .nav-pills-row { position: relative; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .nav-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #f1f5f9;
   padding: 7px 15px; border-radius: 20px;
   font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.2s;
   white-space: nowrap;
 }
-.nav-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.nav-btn:hover { background: rgba(255, 255, 255, 0.22); }
 .nav-btn.active {
   background: #ffffff;
   color: #0f172a;
@@ -222,7 +218,6 @@ body.dark-mode .main-title {
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.45);
 }
 
-/* NÂNG TẦNG XẾP LỚP (Z-INDEX) CHO THANH BỘ LỌC ĐỂ KHÔNG BỊ PANEL CHE KHUẤT */
 .global-filter-card {
   position: relative;
   z-index: 120;
@@ -246,7 +241,6 @@ body.dark-mode .main-title {
   font-weight: 600; color: var(--text-main); cursor: pointer;
 }
 
-/* KHẮC PHỤC CHỮ TRẮNG TRÊN NỀN TRẮNG CỦA DANH SÁCH <SELECT> KHI BẬT DARK MODE */
 body.dark-mode select,
 body.dark-mode select option {
   background-color: #13112b !important;
@@ -259,7 +253,7 @@ body.dark-mode select option:checked {
 }
 
 .btn-reset-all {
-  background: rgba(239, 68, 68, 0.14); color: #ef4444;
+  background: rgba(239, 68, 68, 0.14); color: #dc2626;
   border: 1px solid rgba(239, 68, 68, 0.35);
   padding: 6px 13px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
 }
@@ -271,10 +265,10 @@ body.dark-mode select option:checked {
   top: calc(100% + 6px);
   left: 0;
   z-index: 9999;
-  background: #ffffff;
+  background: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
   width: 235px;
   max-height: 290px;
   overflow-y: auto;
@@ -289,8 +283,9 @@ body.dark-mode .multi-menu {
   display: flex; justify-content: space-between;
   padding-bottom: 6px; margin-bottom: 6px;
   border-bottom: 1px solid var(--card-border);
-  font-size: 11.5px; font-weight: 700; color: #38bdf8; cursor: pointer;
+  font-size: 11.5px; font-weight: 700; color: #334155; cursor: pointer;
 }
+body.dark-mode .multi-actions { color: #38bdf8; }
 .multi-item {
   display: flex; align-items: center; gap: 8px;
   padding: 5px 6px; font-size: 12px; border-radius: 6px; cursor: pointer; color: var(--text-main);
@@ -301,11 +296,9 @@ body.dark-mode .multi-menu {
   .hero-top { grid-template-columns: 1fr; text-align: center; }
   .widget-pill { justify-content: center; }
 }
-/* === KẾT THÚC CSS 2/4 === */
-
-
+/* === KẾT THÚC CSS 2/5 === */
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 3/4: PANEL FROSTED GLASS (LIGHT) & NEON GLASS (DARK MODE)  === */
+/* === BẮT ĐẦU CSS 3/5: PANEL FROSTED GLASS (LIGHT) & NEON GLASS (DARK MODE)  === */
 /* ============================================================================ */
 .kpi-cards-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .kpi-cards-row.kpi-5-cols { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -322,65 +315,51 @@ body.dark-mode .multi-menu {
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  color: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 .clickable-card { cursor: pointer; }
-.clickable-card:hover {
-  transform: translateY(-3px);
-}
+.clickable-card:hover { transform: translateY(-3px); }
 
-/* ============================================================================ */
-/* === 1. GIAO DIỆN SÁNG (LIGHT MODE): TẤM KÍNH MỜ XUYÊN THẤU PASTEL         === */
-/* ============================================================================ */
-.kpi-card, .ana-stat-panel {
-  color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-/* Thẻ 1: Kính mờ Xanh Ngọc */
+/* 1. GIAO DIỆN SÁNG (LIGHT MODE): TẤM KÍNH MỜ XÁM PHỐI MÀU NHẸ */
 .card-mint, .p-green {
-  background: radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.22), transparent 60%),
-              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(236, 253, 245, 0.58));
+  background: radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.20), transparent 60%),
+              linear-gradient(145deg, rgba(248, 250, 252, 0.85), rgba(232, 245, 240, 0.72));
 }
 .card-mint .v-card-main, .p-green .v-card-main { color: #059669 !important; }
 
-/* Thẻ 2: Kính mờ Xanh Biển */
 .card-blue, .p-blue {
-  background: radial-gradient(circle at 88% 18%, rgba(2, 132, 199, 0.22), transparent 60%),
-              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(240, 249, 255, 0.58));
+  background: radial-gradient(circle at 88% 18%, rgba(2, 132, 199, 0.20), transparent 60%),
+              linear-gradient(145deg, rgba(248, 250, 252, 0.85), rgba(232, 242, 251, 0.72));
 }
 .card-blue .v-card-main, .p-blue .v-card-main { color: #0284c7 !important; }
 
-/* Thẻ 3: Kính mờ Tím Oải Hương Nhẹ */
 .card-cyan, .p-purple {
   background: radial-gradient(circle at 88% 18%, rgba(124, 58, 237, 0.18), transparent 60%),
-              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(245, 243, 255, 0.58));
+              linear-gradient(145deg, rgba(249, 248, 253, 0.85), rgba(238, 234, 251, 0.72));
 }
 .card-cyan .v-card-main, .p-purple .v-card-main { color: #6d28d9 !important; }
 
-/* Thẻ 4: Kính mờ Cam Hổ Phách Nhẹ */
 .card-amber, .p-amber {
-  background: radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.22), transparent 60%),
-              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 251, 235, 0.58));
+  background: radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.20), transparent 60%),
+              linear-gradient(145deg, rgba(252, 250, 247, 0.85), rgba(249, 241, 226, 0.72));
 }
 .card-amber .v-card-main, .p-amber .v-card-main { color: #d97706 !important; }
 
-/* Thẻ 5: Kính mờ Hồng San Hô Nhẹ */
 .card-pink, .p-pink {
   background: radial-gradient(circle at 88% 18%, rgba(236, 72, 153, 0.18), transparent 60%),
-              linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(253, 242, 248, 0.58));
+              linear-gradient(145deg, rgba(252, 248, 250, 0.85), rgba(249, 233, 241, 0.72));
 }
 .card-pink .v-card-main, .p-pink .v-card-main { color: #db2777 !important; }
 
-.v-card-title { font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 4px; }
-.v-card-divider { height: 1px; background: rgba(15, 23, 42, 0.08); width: 100%; }
-.v-card-footer { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #475569; }
+.v-card-title { font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+.v-card-divider { height: 1px; background: rgba(15, 23, 42, 0.1); width: 100%; }
+.v-card-footer { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #334155; }
 .v-foot-row { display: flex; justify-content: space-between; align-items: center; }
 .v-foot-row b { font-weight: 800; color: #0f172a; }
 
-/* ============================================================================ */
-/* === 2. GIAO DIỆN TỐI (DARK MODE): NEON LIQUID GLASS PHÁT SÁNG              === */
-/* ============================================================================ */
+/* 2. GIAO DIỆN TỐI (DARK MODE): NEON LIQUID GLASS PHÁT SÁNG */
 body.dark-mode .kpi-card,
 body.dark-mode .ana-stat-panel {
   color: #ffffff;
@@ -441,15 +420,11 @@ body.dark-mode .card-pink .v-card-main, body.dark-mode .p-pink .v-card-main {
   color: #f9a8d4 !important; text-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
 }
 
-/* BỐ CỤC CHUNG BÊN TRONG THẺ */
 .v-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .v-card-main { font-size: 1.72rem; font-weight: 800; line-height: 1.15; letter-spacing: 0.2px; }
 .v-card-icon { font-size: 36px; line-height: 1; flex-shrink: 0; }
-
-/* 4 PANEL TAB PHÂN TÍCH */
 .ana-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 
-/* XÓA BỎ VIỀN DÀY BÊN TRÁI */
 .global-filter-card, .insights-banner, .panel-box {
   border-left-width: 1px !important;
   border-left-color: var(--card-border) !important;
@@ -458,7 +433,6 @@ body.dark-mode .global-filter-card, body.dark-mode .insights-banner, body.dark-m
   border-left: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
 
-/* KHỐI PHÂN TÍCH CHUYÊN SÂU */
 .insights-banner {
   background: var(--card-bg); border: 1px solid var(--card-border);
   border-radius: 16px; padding: 14px 16px; margin-bottom: 14px;
@@ -472,17 +446,15 @@ body.dark-mode .global-filter-card, body.dark-mode .insights-banner, body.dark-m
 }
 .insight-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
 .btn-formula-link {
-  background: rgba(13, 148, 136, 0.14); color: #0d9488;
-  border: 1px solid rgba(13, 148, 136, 0.35);
+  background: rgba(71, 85, 105, 0.14); color: #1e293b;
+  border: 1px solid rgba(71, 85, 105, 0.35);
   padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
 }
 body.dark-mode .btn-formula-link { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
 .btn-formula-link:hover { opacity: 0.85; }
-/* === KẾT THÚC CSS 3/4 === */
-
-
+/* === KẾT THÚC CSS 3/5 === */
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 4A: TẤM KÍNH MỜ FROSTED GLASS (LIGHT & DARK) & MODAL       === */
+/* === BẮT ĐẦU CSS 4/5: TẤM KÍNH MỜ FROSTED GLASS (LIGHT & DARK) & MODAL       === */
 /* ============================================================================ */
 .tab-content { display: none; }
 .tab-content.active { display: block; }
@@ -508,29 +480,29 @@ body.dark-mode .btn-formula-link { background: rgba(56, 189, 248, 0.15); color: 
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
-/* HIỆU ỨNG TẤM KÍNH MỜ TRONG SUỐT XUYÊN SÁNG CHO GIAO DIỆN SÁNG (LIGHT MODE) */
+/* TẤM KÍNH MỜ XÁM NHẠT DỊU MẮT CHO GIAO DIỆN SÁNG (LIGHT MODE) */
 .global-filter-card,
 .insights-banner,
 .panel-box {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.48));
+  background: linear-gradient(145deg, rgba(248, 250, 252, 0.84), rgba(238, 242, 246, 0.72));
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(109, 40, 217, 0.08),
-              inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08),
+              inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .insight-item,
 .table-scroll,
 .summary-box {
-  background: rgba(255, 255, 255, 0.56);
+  background: rgba(255, 255, 255, 0.68);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.78);
 }
 
-/* HIỆU ỨNG KÍNH MỜ XUYÊN THẤU NỀN AURORA TÍM - HỒNG - XANH CHO GIAO DIỆN TỐI (DARK MODE) */
+/* KÍNH MỜ AURORA TÍM - HỒNG - XANH CHO GIAO DIỆN TỐI (DARK MODE) */
 body.dark-mode .global-filter-card,
 body.dark-mode .insights-banner,
 body.dark-mode .panel-box {
@@ -564,7 +536,7 @@ body.dark-mode .badge-corr { background: rgba(56, 189, 248, 0.2); color: #7dd3fc
 /* MODAL POPUP DRILL-DOWN */
 .modal-backdrop {
   display: none; position: fixed; inset: 0; z-index: 2000;
-  background: rgba(30, 27, 75, 0.45); backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(8px);
   align-items: center; justify-content: center; padding: 16px;
 }
 body.dark-mode .modal-backdrop {
@@ -572,12 +544,12 @@ body.dark-mode .modal-backdrop {
 }
 .modal-backdrop.open { display: flex; }
 .modal-card {
-  background: rgba(255, 255, 255, 0.88); color: var(--text-main);
+  background: rgba(248, 250, 252, 0.95); color: var(--text-main);
   backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 20px;
   width: 100%; max-width: 880px; max-height: 85vh;
   display: flex; flex-direction: column; overflow: hidden;
-  box-shadow: 0 24px 60px rgba(88, 28, 135, 0.22);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
 }
 body.dark-mode .modal-card {
   background: var(--card-bg);
@@ -599,19 +571,18 @@ body.dark-mode .btn-close-modal { background: rgba(239, 68, 68, 0.2); color: #fc
 .m-stat { background: var(--input-bg); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); }
 .m-stat small { color: var(--text-muted); font-size: 11px; display: block; }
 .m-stat b { font-size: 15px; }
-/* === KẾT THÚC CSS 4A === */
-
+/* === KẾT THÚC CSS 4/5 === */
 /* ============================================================================ */
-/* === BẮT ĐẦU CSS 4B: NHẬP DỮ LIỆU, NÚT XANH NGỌC BÍCH & MOBILE RESPONSIVE   === */
+/* === BẮT ĐẦU CSS 5/5: NHẬP DỮ LIỆU, NÚT XÁM CHÌ HIỆN ĐẠI & MOBILE RESPONSIVE === */
 /* ============================================================================ */
 .data-grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .desc-text { font-size: 12px; color: var(--text-muted); margin-top: 0; }
 .upload-zone {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border: 2px dashed #5eead4; border-radius: 12px; padding: 14px;
-  text-align: center; cursor: pointer; background: rgba(20, 184, 166, 0.06); margin-bottom: 8px;
+  border: 2px dashed #64748b; border-radius: 12px; padding: 14px;
+  text-align: center; cursor: pointer; background: rgba(100, 116, 139, 0.08); margin-bottom: 8px;
 }
-.upload-zone.upload-green { border-color: #34d399; background: rgba(16, 185, 129, 0.06); }
+.upload-zone.upload-green { border-color: #475569; background: rgba(71, 85, 105, 0.08); }
 .summary-box { font-size: 12px; background: var(--input-bg); padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--card-border); }
 
 .inline-add-bar { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
@@ -623,18 +594,18 @@ input, select {
 }
 #cfgUrlGas { width: 100%; }
 
-/* TÔNG XANH NGỌC BÍCH DỊU NHẸ (JADE MINT) CHO NÚT BẤM */
+/* TÔNG XÁM CHÌ (SLATE) CHO NÚT BẤM ĐỒNG BỘ VỚI NỀN */
 .btn-primary {
   width: 100%;
-  background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 55%, #0d9488 100%);
+  background: linear-gradient(135deg, #475569 0%, #334155 55%, #1e293b 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   padding: 9px 12px;
   border-radius: 10px;
   font-weight: 700;
   cursor: pointer;
   font-size: 12.5px;
-  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.22);
+  box-shadow: 0 4px 14px rgba(30, 41, 59, 0.22);
   transition: opacity 0.2s ease, transform 0.15s ease;
 }
 .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
@@ -644,18 +615,18 @@ input, select {
   padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
 }
 .btn-accent {
-  background: linear-gradient(135deg, #2dd4bf, #0d9488);
+  background: linear-gradient(135deg, #475569, #1e293b);
   color: #ffffff;
   border: none;
-  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.2);
+  box-shadow: 0 2px 8px rgba(30, 41, 59, 0.2);
 }
-.btn-del { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+.btn-del { background: rgba(239, 68, 68, 0.15); color: #dc2626; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-weight: 700; }
 
 .danger-zone { margin-top: 8px; padding: 10px; border-radius: 10px; background: rgba(239, 68, 68, 0.08); border: 1px dashed rgba(239, 68, 68, 0.4); }
-.danger-title { font-size: 11.5px; font-weight: 700; color: #ef4444; margin-bottom: 6px; }
+.danger-title { font-size: 11.5px; font-weight: 700; color: #dc2626; margin-bottom: 6px; }
 .danger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 .btn-danger-outline {
-  background: var(--card-bg); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4);
+  background: var(--card-bg); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.4);
   padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
 }
 .btn-danger-full {
@@ -711,4 +682,4 @@ input, select {
   .modal-card { max-height: 92vh; border-radius: 14px; }
   .modal-kpi-strip { grid-template-columns: repeat(2, 1fr); }
 }
-/* === KẾT THÚC CSS 4B === */
+/* === KẾT THÚC CSS 5/5 === */
