@@ -1,7 +1,7 @@
 // ============================================================================
-// === BẮT ĐẦU JS 1A: CẤU HÌNH, BẢNG GIÁ/TARGET & BIẾN TOÀN CỤC HỆ THỐNG      ===
+// === BẮT ĐẦU JS 1/20: CẤU HÌNH KẾT NỐI & BẢNG GIÁ NHÂN CÔNG / TARGET        ===
 // ============================================================================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwq_LRp_XzlB05CU9z0V8TQ88aQ4xSnS_BA74agfiw_izdqhecwz2Pgm2WvdR-qd9RJ/exec";
+const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbzm7W--sV2xFdppyakPgKtiedKwUNxCpNoa9HwWsjlqhn41nfsR32HOByuCwCKPomAY/exec";
 
 let appConfig = JSON.parse(localStorage.getItem('lts_config')) || {
   urlGas: DEFAULT_GAS_URL
@@ -27,7 +27,10 @@ let rateTargetList = JSON.parse(localStorage.getItem('lts_rate_targets')) || [
   { year: 2026, month: "Nov", rate: 3.5, target: 8.0 },
   { year: 2026, month: "Dec", rate: 3.5, target: 7.5 }
 ];
-
+// === KẾT THÚC JS 1/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 2/20: BIẾN TOÀN CỤC LƯU TRỮ DỮ LIỆU & TRẠNG THÁI BỘ LỌC     ===
+// ============================================================================
 let masterDB = {
   prices: {},
   partInfo: {},
@@ -40,25 +43,35 @@ let pendingNewTransactions = Array.of();
 let directHoursMap = {};
 let supportHoursMap = {};
 let supportDetailsList = Array.of();
+
 let actionPlans = [
-  { id: 'KZ-0001', category: 'Cắt giảm Rework / Support', issue: 'Cà keo JK/JX', action: 'Chuẩn hóa jig cắt keo JK/JX', beforeAfter: '4 OPs → 3 OPs', savedHrsMonth: 208, deadline: '2026-12-25', pic: 'IE / PE', status: 'Đang thực hiện', history: Array.of() }
+  {
+    id: 'KZ-0001',
+    category: 'Cắt giảm Rework / Support',
+    issue: 'Cà keo JK/JX',
+    action: 'Chuẩn hóa jig cắt keo JK/JX',
+    beforeAfter: '4 OPs → 3 OPs',
+    savedHrsMonth: 208,
+    deadline: '2026-12-25',
+    pic: 'IE / PE',
+    status: 'Đang thực hiện',
+    history: Array.of()
+  }
 ];
+
 let charts = {};
 let lastRenderSignature = "";
 let latestEnrichedCache = Array.of();
 
-// Khai báo sẵn các biến toàn cục dùng chung cho Bộ lọc & Mô phỏng What-If
 var dayFilterState = 'ALL';
 var weekFilterState = 'ALL';
 var monthFilterState = 'ALL';
 var latestInsightSnapshot = {};
 
 const cleanKey = (v) => String(v || '').trim().toUpperCase();
-// === KẾT THÚC JS 1A ===
-
-
+// === KẾT THÚC JS 2/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 1B: TRA CỨU TARGET, CHUẨN HÓA NGÀY & QUY ĐỔI CA ĐÊM         ===
+// === BẮT ĐẦU JS 3/20: TRA CỨU TARGET, CHUẨN HÓA NGÀY & QUY ĐỔI CA ĐÊM       ===
 // ============================================================================
 function getRateAndTargetForDate(isoDate) {
   if (!isoDate || isoDate.length < 7) return { rate: 3.5, target: 7.5 };
@@ -121,10 +134,9 @@ function getWeekNumber(dateStr) {
   const yearStart = new Date(d.getFullYear(), 0, 1);
   return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
 }
-// === KẾT THÚC JS 1B ===
-
+// === KẾT THÚC JS 3/20 ===
 // ============================================================================
-// === KHUNG 2A: HIỂN THỊ, SỬA NHANH & XÓA DÒNG BẢNG GIÁ NC / TARGET          ===
+// === BẮT ĐẦU JS 4/20: HIỂN THỊ, SỬA NHANH & ĐỒNG BỘ BẢNG GIÁ NC / TARGET    ===
 // ============================================================================
 function renderRateTargetTable() {
   rateTargetList.sort((a, b) => (a.year - b.year) || (MONTH_NAMES.indexOf(a.month) - MONTH_NAMES.indexOf(b.month)));
@@ -166,236 +178,244 @@ window.deleteRateTargetRow = function(idx) {
   renderRateTargetTable();
   refreshAllUI(true);
 };
-// === KẾT THÚC KHUNG 2A ===
 
-// ============================================================================
-// === KHUNG 2B: THÊM MỚI & ĐỒNG BỘ GIÁ NHÂN CÔNG / TARGET LÊN SHEET         ===
-// ============================================================================
-document.getElementById('btnAddRateTarget')?.addEventListener('click', () => {
-  const year = parseInt(document.getElementById('inRtYear')?.value, 10) || 2026;
-  const month = document.getElementById('inRtMonth')?.value || 'Dec';
-  const rate = parseFloat(document.getElementById('inRtRate')?.value);
-  const target = parseFloat(document.getElementById('inRtTarget')?.value);
+function bindRateTargetEvents() {
+  document.getElementById('btnAddRateTarget')?.addEventListener('click', () => {
+    const year = parseInt(document.getElementById('inRtYear')?.value, 10) || 2026;
+    const month = document.getElementById('inRtMonth')?.value || 'Dec';
+    const rate = parseFloat(document.getElementById('inRtRate')?.value);
+    const target = parseFloat(document.getElementById('inRtTarget')?.value);
 
-  if (isNaN(rate) || isNaN(target)) return alert('Vui lòng nhập đầy đủ Giá nhân công ($) và Target (%)!');
+    if (isNaN(rate) || isNaN(target)) return alert('Vui lòng nhập đầy đủ Giá nhân công ($) và Target (%)!');
 
-  const existingIdx = rateTargetList.findIndex(x => x.year === year && x.month === month);
-  if (existingIdx >= 0) {
-    rateTargetList[existingIdx] = { year, month, rate, target };
-  } else {
-    rateTargetList.push({ year, month, rate, target });
-  }
-  renderRateTargetTable();
-  refreshAllUI(true);
-});
-
-document.getElementById('btnSyncRateTargetToGS')?.addEventListener('click', async () => {
-  if (!appConfig.urlGas) return alert('Vui lòng dán URL Apps Script Web App (/exec) ở Mục 4!');
-  await fetch(appConfig.urlGas, {
-    method: 'POST',
-    mode: 'no-cors',
-    body: JSON.stringify({ rateTargets: rateTargetList })
-  });
-  alert('Đã đồng bộ bảng Giá nhân công & Target lên tab Master_RateTarget trên Google Sheet!');
-});
-// === KẾT THÚC KHUNG 2B ===
-// ============================================================================
-// === KHUNG 3A: ĐỌC FILE MASTER DATA (4 SHEET: PRICE, PN, CT, GIÁ NC)       ===
-// ============================================================================
-document.getElementById('fileMasterInput')?.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (evt) => {
-    const wb = XLSX.read(evt.target.result, { type: 'binary', raw: false });
-    const sPrice = findSheetByName(wb, 'Price');
-    const sPn = findSheetByName(wb, 'Part number');
-    const sCt = findSheetByName(wb, 'Cycle time');
-
-    masterDB.rawArrays = { prices: Array.of(), partNumbers: Array.of(), cycleTimes: Array.of() };
-
-    if (sPrice) {
-      XLSX.utils.sheet_to_json(sPrice).forEach(r => {
-        const pn = cleanKey(r['Part Number'] || r['Part number']);
-        const pr = parseFloat(r['Price']);
-        if (pn && !isNaN(pr)) {
-          masterDB.prices[pn] = pr;
-          masterDB.rawArrays.prices.push([pn, pr]);
-        }
-      });
+    const existingIdx = rateTargetList.findIndex(x => x.year === year && x.month === month);
+    if (existingIdx >= 0) {
+      rateTargetList[existingIdx] = { year, month, rate, target };
+    } else {
+      rateTargetList.push({ year, month, rate, target });
     }
-    if (sPn) {
-      XLSX.utils.sheet_to_json(sPn).forEach(r => {
-        const pn = cleanKey(r['Part number'] || r['Part Number']);
-        const proj = String(r['Project'] || 'Khác').trim();
-        const fam = String(r['Family'] || '').trim();
-        if (pn) {
-          masterDB.partInfo[pn] = { project: proj, family: fam };
-          masterDB.rawArrays.partNumbers.push([proj, pn, fam]);
-        }
-      });
-    }
-    if (sCt) {
-      XLSX.utils.sheet_to_json(sCt).forEach(r => {
-        const pm = cleanKey(r['Part Master'] || r['Part number']);
-        const ctVal = parseFloat(r['Cycle Time']) || 0;
-        const prodVal = parseFloat(r['PRODUCTIVITY']) || 0;
-        const netCtVal = parseFloat(r['NET_CT']) || 0;
-        if (pm) {
-          masterDB.cycleTimes[pm] = { ct: ctVal, productivity: prodVal, netCt: netCtVal };
-          masterDB.rawArrays.cycleTimes.push([pm, ctVal, prodVal, netCtVal]);
-        }
-      });
-    }
-
-    let rtCount = 0;
-    wb.SheetNames.forEach(sName => {
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sName]);
-      if (!rows || rows.length === 0) return;
-
-      const sampleKeys = Object.keys(rows[0]).map(k => k.trim().toLowerCase());
-      const hasYearCol = sampleKeys.some(k => k === 'năm' || k === 'year');
-      const hasMonthCol = sampleKeys.some(k => k === 'tháng' || k === 'month');
-      if (!hasYearCol || !hasMonthCol) return;
-
-      rows.forEach(r => {
-        const year = parseInt(r['Năm'] || r['Year'], 10);
-        const rawMonth = String(r['Tháng'] || r['Month'] || '').trim();
-        if (!year || !rawMonth) return;
-
-        let monthNorm = rawMonth.slice(0, 3);
-        monthNorm = monthNorm.charAt(0).toUpperCase() + monthNorm.slice(1).toLowerCase();
-        if (!MONTH_NAMES.includes(monthNorm)) {
-          const mNum = parseInt(rawMonth, 10);
-          if (mNum >= 1 && mNum <= 12) monthNorm = MONTH_NAMES[mNum - 1];
-        }
-
-        const rateKey = Object.keys(r).find(k => k.toLowerCase().includes('giá') || k.toLowerCase().includes('rate'));
-        const rateVal = rateKey ? parseFloat(String(r[rateKey]).replace(/[^0-9.]/g, '')) : NaN;
-
-        const targetKey = Object.keys(r).find(k => k.toLowerCase().includes('target'));
-        let targetVal = NaN;
-        if (targetKey) {
-          const rawT = String(r[targetKey]).trim();
-          targetVal = parseFloat(rawT.replace('%', ''));
-          if (!rawT.includes('%') && targetVal > 0 && targetVal < 1) {
-            targetVal = Number((targetVal * 100).toFixed(1));
-          }
-        }
-
-        let item = rateTargetList.find(x => x.year === year && x.month === monthNorm);
-        if (!item) {
-          item = { year, month: monthNorm, rate: 3.5, target: 7.5 };
-          rateTargetList.push(item);
-        }
-        if (!isNaN(rateVal)) item.rate = rateVal;
-        if (!isNaN(targetVal)) item.target = targetVal;
-        rtCount++;
-      });
-    });
-
-    if (rtCount > 0) renderRateTargetTable();
+    renderRateTargetTable();
     refreshAllUI(true);
+  });
 
-    const summaryEl = document.getElementById('masterPreviewSummary');
-    if (summaryEl) {
-      summaryEl.innerHTML = `✅ Đã đọc <b>${file.name}</b>:<br>• Price: <b>${masterDB.rawArrays.prices.length}</b> | Part number: <b>${masterDB.rawArrays.partNumbers.length}</b> | Cycle time: <b>${masterDB.rawArrays.cycleTimes.length}</b> | Giá NC & Target: <b>${rtCount}</b>`;
-    }
-  };
-  reader.readAsBinaryString(file);
-});
-// === KẾT THÚC KHUNG 3A ===
+  document.getElementById('btnSyncRateTargetToGS')?.addEventListener('click', async () => {
+    if (!appConfig.urlGas) return alert('Vui lòng dán URL Apps Script Web App (/exec) ở Mục 4!');
+    await fetch(appConfig.urlGas, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ rateTargets: rateTargetList })
+    });
+    alert('Đã đồng bộ bảng Giá nhân công & Target lên tab Master_RateTarget trên Google Sheet!');
+  });
+}
+// === KẾT THÚC JS 4/20 ===
 // ============================================================================
-// === KHUNG 3B: ĐỌC FILE OUTPUT TC01, QUY ĐỔI CA ĐÊM & CHỐNG TRÙNG          ===
+// === BẮT ĐẦU JS 5/20: ĐỌC FILE MASTER DATA (4 SHEET: PRICE, PN, CT, GIÁ NC) ===
 // ============================================================================
-document.getElementById('fileOutputInput')?.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (evt) => {
-    const wb = XLSX.read(evt.target.result, { type: 'binary', cellDates: false });
-    const sheet = findSheetByName(wb, 'HCM TC01 Production Reporting') || wb.Sheets[wb.SheetNames[0]];
-    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+function bindMasterDataUploadEvent() {
+  document.getElementById('fileMasterInput')?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') return alert('Thư viện đọc Excel (XLSX) chưa tải xong, vui lòng tải lại trang!');
 
-    let startIdx = matrix.findIndex(r => cleanKey(r[0]) === 'PART NUMBER');
-    if (startIdx === -1) startIdx = 4;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: 'binary', raw: false });
+      const sPrice = findSheetByName(wb, 'Price');
+      const sPn = findSheetByName(wb, 'Part number');
+      const sCt = findSheetByName(wb, 'Cycle time');
 
-    pendingNewTransactions = Array.of();
-    let dupCount = 0;
-    let nightShiftCount = 0;
+      masterDB.rawArrays = { prices: Array.of(), partNumbers: Array.of(), cycleTimes: Array.of() };
 
-    for (let i = startIdx + 1; i < matrix.length; i++) {
-      const r = matrix[i];
-      if (!r || r.length < 7) continue;
-
-      const pn = cleanKey(r[0]);
-      const wh = cleanKey(r[1]);
-      const wo = String(r[2] || '').trim();
-      const woPos = String(r[3] || '').trim();
-      const rawDate = String(r[4] || '').trim();
-      const rawTime = String(r[5] || '').trim();
-      const qty = parseFloat(String(r[6] || '0').replace(/,/g, ''));
-
-      if (!pn || pn === 'TOTAL' || isNaN(qty) || qty <= 0) continue;
-      if (wh && wh !== 'FG') continue;
-
-      const txKey = `${wo}_${woPos}_${rawDate}_${rawTime}`;
-      if (outputHistoryMap[txKey]) {
-        dupCount++;
-        continue;
+      if (sPrice) {
+        XLSX.utils.sheet_to_json(sPrice).forEach(r => {
+          const pn = cleanKey(r['Part Number'] || r['Part number']);
+          const pr = parseFloat(r['Price']);
+          if (pn && !isNaN(pr)) {
+            masterDB.prices[pn] = pr;
+            masterDB.rawArrays.prices.push([pn, pr]);
+          }
+        });
+      }
+      if (sPn) {
+        XLSX.utils.sheet_to_json(sPn).forEach(r => {
+          const pn = cleanKey(r['Part number'] || r['Part Number']);
+          const proj = String(r['Project'] || 'Khác').trim();
+          const fam = String(r['Family'] || '').trim();
+          if (pn) {
+            masterDB.partInfo[pn] = { project: proj, family: fam };
+            masterDB.rawArrays.partNumbers.push([proj, pn, fam]);
+          }
+        });
+      }
+      if (sCt) {
+        XLSX.utils.sheet_to_json(sCt).forEach(r => {
+          const pm = cleanKey(r['Part Master'] || r['Part number']);
+          const ctVal = parseFloat(r['Cycle Time']) || 0;
+          const prodVal = parseFloat(r['PRODUCTIVITY']) || 0;
+          const netCtVal = parseFloat(r['NET_CT']) || 0;
+          if (pm) {
+            masterDB.cycleTimes[pm] = { ct: ctVal, productivity: prodVal, netCt: netCtVal };
+            masterDB.rawArrays.cycleTimes.push([pm, ctVal, prodVal, netCtVal]);
+          }
+        });
       }
 
-      const prodDate = computeProdDate(rawDate, rawTime);
-      if (!prodDate) continue;
-      if (prodDate !== normalizeDate(rawDate)) nightShiftCount++;
+      let rtCount = 0;
+      wb.SheetNames.forEach(sName => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sName]);
+        if (!rows || rows.length === 0) return;
 
-      const unitPrice = masterDB.prices[pn] || 0;
-      const sales = Number((qty * unitPrice).toFixed(4));
-      const project = (masterDB.partInfo[pn] && masterDB.partInfo[pn].project) || 'Khác';
+        const sampleKeys = Object.keys(rows[0]).map(k => k.trim().toLowerCase());
+        const hasYearCol = sampleKeys.some(k => k === 'năm' || k === 'year');
+        const hasMonthCol = sampleKeys.some(k => k === 'tháng' || k === 'month');
+        if (!hasYearCol || !hasMonthCol) return;
 
-      const tx = { txKey, prodDate, rawDate, time: rawTime, partNumber: pn, warehouse: wh || 'FG', wo, woPos, qty, unitPrice, sales, project };
-      outputHistoryMap[txKey] = tx;
-      pendingNewTransactions.push(tx);
-    }
+        rows.forEach(r => {
+          const year = parseInt(r['Năm'] || r['Year'], 10);
+          const rawMonth = String(r['Tháng'] || r['Month'] || '').trim();
+          if (!year || !rawMonth) return;
 
-    const upSummary = document.getElementById('uploadPreviewSummary');
-    if (upSummary) {
-      upSummary.innerHTML = `✅ File <b>${file.name}</b>: Mới <b>${pendingNewTransactions.length}</b> dòng | Trùng: <b>${dupCount}</b> | Ca đêm lùi ngày: <b>${nightShiftCount}</b>`;
-    }
-    refreshAllUI(true);
-  };
-  reader.readAsBinaryString(file);
-});
-// === KẾT THÚC KHUNG 3B ===
-// ============================================================================
-// === BẮT ĐẦU JS 4A: ĐẨY DỮ LIỆU LÊN GOOGLE SHEET & XÓA DỮ LIỆU CŨ           ===
-// ============================================================================
-document.getElementById('btnUploadMasterToGS')?.addEventListener('click', async () => {
-  if (!appConfig.urlGas) return alert('Vui lòng dán URL Apps Script Web App (/exec) ở Mục 4!');
-  await fetch(appConfig.urlGas, {
-    method: 'POST',
-    mode: 'no-cors',
-    body: JSON.stringify({
-      masterData: masterDB.rawArrays,
-      rateTargets: rateTargetList
-    })
+          let monthNorm = rawMonth.slice(0, 3);
+          monthNorm = monthNorm.charAt(0).toUpperCase() + monthNorm.slice(1).toLowerCase();
+          if (!MONTH_NAMES.includes(monthNorm)) {
+            const mNum = parseInt(rawMonth, 10);
+            if (mNum >= 1 && mNum <= 12) monthNorm = MONTH_NAMES[mNum - 1];
+          }
+
+          const rateKey = Object.keys(r).find(k => k.toLowerCase().includes('giá') || k.toLowerCase().includes('rate'));
+          const rateVal = rateKey ? parseFloat(String(r[rateKey]).replace(/[^0-9.]/g, '')) : NaN;
+
+          const targetKey = Object.keys(r).find(k => k.toLowerCase().includes('target'));
+          let targetVal = NaN;
+          if (targetKey) {
+            const rawT = String(r[targetKey]).trim();
+            targetVal = parseFloat(rawT.replace('%', ''));
+            if (!rawT.includes('%') && targetVal > 0 && targetVal < 1) {
+              targetVal = Number((targetVal * 100).toFixed(1));
+            }
+          }
+
+          let item = rateTargetList.find(x => x.year === year && x.month === monthNorm);
+          if (!item) {
+            item = { year, month: monthNorm, rate: 3.5, target: 7.5 };
+            rateTargetList.push(item);
+          }
+          if (!isNaN(rateVal)) item.rate = rateVal;
+          if (!isNaN(targetVal)) item.target = targetVal;
+          rtCount++;
+        });
+      });
+
+      if (rtCount > 0) renderRateTargetTable();
+      refreshAllUI(true);
+
+      const summaryEl = document.getElementById('masterPreviewSummary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `✅ Đã đọc <b>${file.name}</b>:<br>• Price: <b>${masterDB.rawArrays.prices.length}</b> | Part number: <b>${masterDB.rawArrays.partNumbers.length}</b> | Cycle time: <b>${masterDB.rawArrays.cycleTimes.length}</b> | Giá NC & Target: <b>${rtCount}</b>`;
+      }
+    };
+    reader.readAsBinaryString(file);
   });
-  alert('Đã gửi xong toàn bộ Master Data (4 sheet) lên Google Sheet Database!');
-});
+}
+// === KẾT THÚC JS 5/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 6/20: ĐỌC FILE OUTPUT TC01, QUY ĐỔI CA ĐÊM & CHỐNG TRÙNG    ===
+// ============================================================================
+function bindOutputUploadEvent() {
+  document.getElementById('fileOutputInput')?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') return alert('Thư viện đọc Excel (XLSX) chưa tải xong, vui lòng tải lại trang!');
 
-document.getElementById('btnUploadOutputToGS')?.addEventListener('click', async () => {
-  if (!appConfig.urlGas) return alert('Vui lòng dán URL Apps Script Web App (/exec) ở Mục 4!');
-  if (pendingNewTransactions.length === 0) return alert('Không có dòng Output mới nào để đẩy.');
-  await fetch(appConfig.urlGas, {
-    method: 'POST',
-    mode: 'no-cors',
-    body: JSON.stringify({ transactions: pendingNewTransactions })
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: 'binary', cellDates: false });
+      const sheet = findSheetByName(wb, 'HCM TC01 Production Reporting') || wb.Sheets[wb.SheetNames[0]];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+
+      let startIdx = matrix.findIndex(r => cleanKey(r[0]) === 'PART NUMBER');
+      if (startIdx === -1) startIdx = 4;
+
+      pendingNewTransactions = Array.of();
+      let dupCount = 0;
+      let nightShiftCount = 0;
+
+      for (let i = startIdx + 1; i < matrix.length; i++) {
+        const r = matrix[i];
+        if (!r || r.length < 7) continue;
+
+        const pn = cleanKey(r[0]);
+        const wh = cleanKey(r[1]);
+        const wo = String(r[2] || '').trim();
+        const woPos = String(r[3] || '').trim();
+        const rawDate = String(r[4] || '').trim();
+        const rawTime = String(r[5] || '').trim();
+        const qty = parseFloat(String(r[6] || '0').replace(/,/g, ''));
+
+        if (!pn || pn === 'TOTAL' || isNaN(qty) || qty <= 0) continue;
+        if (wh && wh !== 'FG') continue;
+
+        const txKey = `${wo}_${woPos}_${rawDate}_${rawTime}`;
+        if (outputHistoryMap[txKey]) {
+          dupCount++;
+          continue;
+        }
+
+        const prodDate = computeProdDate(rawDate, rawTime);
+        if (!prodDate) continue;
+        if (prodDate !== normalizeDate(rawDate)) nightShiftCount++;
+
+        const unitPrice = masterDB.prices[pn] || 0;
+        const sales = Number((qty * unitPrice).toFixed(4));
+        const project = (masterDB.partInfo[pn] && masterDB.partInfo[pn].project) || 'Khác';
+
+        const tx = { txKey, prodDate, rawDate, time: rawTime, partNumber: pn, warehouse: wh || 'FG', wo, woPos, qty, unitPrice, sales, project };
+        outputHistoryMap[txKey] = tx;
+        pendingNewTransactions.push(tx);
+      }
+
+      const upSummary = document.getElementById('uploadPreviewSummary');
+      if (upSummary) {
+        upSummary.innerHTML = `✅ File <b>${file.name}</b>: Mới <b>${pendingNewTransactions.length}</b> dòng | Trùng: <b>${dupCount}</b> | Ca đêm lùi ngày: <b>${nightShiftCount}</b>`;
+      }
+      refreshAllUI(true);
+    };
+    reader.readAsBinaryString(file);
   });
-  alert(`Đã gửi ${pendingNewTransactions.length} giao dịch Output mới lên Google Sheet!`);
-  pendingNewTransactions = Array.of();
-  lastRenderSignature = "";
-  setTimeout(pullAllFromDatabase, 1500);
-});
+}
+// === KẾT THÚC JS 6/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 7/20: ĐẨY DỮ LIỆU LÊN GOOGLE SHEET & XÓA DỮ LIỆU CŨ         ===
+// ============================================================================
+function bindCloudPushAndClearEvents() {
+  document.getElementById('btnUploadMasterToGS')?.addEventListener('click', async () => {
+    if (!appConfig.urlGas) return alert('Vui lòng dán URL Apps Script Web App (/exec) ở Mục 4!');
+    await fetch(appConfig.urlGas, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({
+        masterData: masterDB.rawArrays,
+        rateTargets: rateTargetList
+      })
+    });
+    alert('Đã gửi xong toàn bộ Master Data (4 sheet) lên Google Sheet Database!');
+  });
+
+  document.getElementById('btnUploadOutputToGS')?.addEventListener('click', async () => {
+    if (!appConfig.urlGas) return alert('Vui lòng dán URL Apps Script Web App (/exec) ở Mục 4!');
+    if (pendingNewTransactions.length === 0) return alert('Không có dòng Output mới nào để đẩy.');
+    await fetch(appConfig.urlGas, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ transactions: pendingNewTransactions })
+    });
+    alert(`Đã gửi ${pendingNewTransactions.length} giao dịch Output mới lên Google Sheet!`);
+    pendingNewTransactions = Array.of();
+    lastRenderSignature = "";
+    setTimeout(() => pullAllFromDatabase(true), 1500);
+  });
+}
 
 window.clearDatabaseSection = async function(target) {
   const labels = {
@@ -442,13 +462,12 @@ window.clearDatabaseSection = async function(target) {
     alert(`Đã xóa dữ liệu trên trình duyệt (${labels[target]}).`);
   }
 };
-// === KẾT THÚC JS 4A ===
-
+// === KẾT THÚC JS 7/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 4B: HIỂN THỊ TỨC THÌ TỪ CACHE & ĐỒNG BỘ NGẦM SIÊU TỐC      ===
+// === BẮT ĐẦU JS 8/20: HIỂN THỊ TỨC THÌ TỪ CACHE & ĐỒNG BỘ NGẦM GOOGLE SHEET ===
 // ============================================================================
 var lastPulledDataFingerprint = "";
-const DB_CACHE_KEY = "lts_full_db_cache_v2";
+const DB_CACHE_KEY = "lts_full_db_cache_v1";
 
 function updateProjectDropdown() {
   const sel = document.getElementById('dashProjectFilter');
@@ -519,38 +538,34 @@ function applyDatabasePayload(data, isFromCache = false) {
   }
 
   updateProjectDropdown();
-  if (typeof Chart !== 'undefined') {
-    refreshAllUI(true);
-  } else {
-    window.addEventListener('load', () => refreshAllUI(true), { once: true });
-  }
+  refreshAllUI(true);
 
   if (!isFromCache) {
     try { localStorage.setItem(DB_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
   }
 }
 
-(function loadInstantCacheOnBoot() {
+function loadInstantCacheOnBoot() {
   try {
     const cachedStr = localStorage.getItem(DB_CACHE_KEY);
     if (cachedStr) {
       const cachedData = JSON.parse(cachedStr);
       lastPulledDataFingerprint = JSON.stringify({
-        outLen: (cachedData.outputRows || []).length,
+        outLen: (cachedData.outputRows || Array.of()).length,
         lastOutKey: (cachedData.outputRows && cachedData.outputRows.length) ? cachedData.outputRows[cachedData.outputRows.length - 1].txKey : '',
-        outSalesSum: (cachedData.outputRows || []).reduce((s, r) => s + Number(r.sales || 0), 0).toFixed(2),
+        outSalesSum: (cachedData.outputRows || Array.of()).reduce((s, r) => s + Number(r.sales || 0), 0).toFixed(2),
         dirHours: cachedData.directHoursByDate || {},
         supHours: cachedData.supportHoursByDate || {},
-        supDetLen: (cachedData.supportDetails || []).length,
+        supDetLen: (cachedData.supportDetails || Array.of()).length,
         priceLen: Object.keys(cachedData.prices || {}).length,
         ctLen: Object.keys(cachedData.cycleTimes || {}).length,
-        rtStr: JSON.stringify(cachedData.rateTargets || []),
-        actStr: JSON.stringify(cachedData.actionPlans || [])
+        rtStr: JSON.stringify(cachedData.rateTargets || Array.of()),
+        actStr: JSON.stringify(cachedData.actionPlans || Array.of())
       });
-      setTimeout(() => applyDatabasePayload(cachedData, true), 50);
+      applyDatabasePayload(cachedData, true);
     }
   } catch (e) {}
-})();
+}
 
 async function pullAllFromDatabase(forceRefresh = false) {
   const statusEl = document.getElementById('syncStatus');
@@ -566,16 +581,16 @@ async function pullAllFromDatabase(forceRefresh = false) {
     const data = await res.json();
     if (data.status === 'ok') {
       const newFingerprint = JSON.stringify({
-        outLen: (data.outputRows || []).length,
+        outLen: (data.outputRows || Array.of()).length,
         lastOutKey: (data.outputRows && data.outputRows.length) ? data.outputRows[data.outputRows.length - 1].txKey : '',
-        outSalesSum: (data.outputRows || []).reduce((s, r) => s + Number(r.sales || 0), 0).toFixed(2),
+        outSalesSum: (data.outputRows || Array.of()).reduce((s, r) => s + Number(r.sales || 0), 0).toFixed(2),
         dirHours: data.directHoursByDate || {},
         supHours: data.supportHoursByDate || {},
-        supDetLen: (data.supportDetails || []).length,
+        supDetLen: (data.supportDetails || Array.of()).length,
         priceLen: Object.keys(data.prices || {}).length,
         ctLen: Object.keys(data.cycleTimes || {}).length,
-        rtStr: JSON.stringify(data.rateTargets || []),
-        actStr: JSON.stringify(data.actionPlans || [])
+        rtStr: JSON.stringify(data.rateTargets || Array.of()),
+        actStr: JSON.stringify(data.actionPlans || Array.of())
       });
 
       const nowTime = new Date().toLocaleTimeString('vi-VN');
@@ -592,10 +607,9 @@ async function pullAllFromDatabase(forceRefresh = false) {
     if (statusEl) statusEl.textContent = '⚠ Lỗi kết nối Database';
   }
 }
-// === KẾT THÚC JS 4B ===
-
+// === KẾT THÚC JS 8/20 ===
 // ============================================================================
-// === KHUNG 5A: PLUGIN NEON GLOW & NHÃN SỐ LIỆU TRỰC TIẾP TRÊN BIỂU ĐỒ       ===
+// === BẮT ĐẦU JS 9/20: PLUGIN NEON GLOW & NHÃN SỐ LIỆU TRỰC TIẾP TRÊN BIỂU ĐỒ ===
 // ============================================================================
 const neonGlowPlugin = {
   id: 'neonGlow',
@@ -664,11 +678,15 @@ const inlineValueLabelsPlugin = {
     ctx.restore();
   }
 };
-// === KẾT THÚC KHUNG 5A ===
+// === KẾT THÚC JS 9/20 ===
 // ============================================================================
-// === KHUNG 5B: HÀM VẼ BIỂU ĐỒ LINE & SỰ KIỆN CLICK DRILL-DOWN              ===
+// === BẮT ĐẦU JS 10/20: HÀM VẼ BIỂU ĐỒ LINE & CLICK DRILL-DOWN (AN TOÀN)     ===
 // ============================================================================
 function drawLine(id, labels, lts, targetArr, sup = null) {
+  if (typeof Chart === 'undefined') {
+    setTimeout(() => drawLine(id, labels, lts, targetArr, sup), 300);
+    return;
+  }
   const canvasEl = document.getElementById(id);
   if (!canvasEl) return;
   const ctx = canvasEl.getContext('2d');
@@ -739,11 +757,11 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
   charts[id] = new Chart(ctx, {
     type: 'line',
     data: { labels, datasets: ds },
-    plugins: [neonGlowPlugin, inlineValueLabelsPlugin],
+    plugins: Array.of(neonGlowPlugin, inlineValueLabelsPlugin),
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 300 },
+      animation: { duration: 250 },
       layout: { padding: { top: 24, right: 16, left: 8 } },
       onClick: (evt, elements) => {
         if (!elements || elements.length === 0) return;
@@ -768,726 +786,9 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
     }
   });
 }
-// === KẾT THÚC KHUNG 5B ===
-
+// === KẾT THÚC JS 10/20 ===
 // ============================================================================
-// === KHUNG 6A: VẼ MENU CHECKBOX ĐA CHỌN NGÀY / TUẦN / THÁNG                ===
-// ============================================================================
-function isItemChecked(state, val) {
-  if (state === 'ALL') return true;
-  return state.has(val);
-}
-
-function renderMultiCheckboxes(daysInMonth, allWeekKeys) {
-  const dayBox = document.getElementById('dayCheckList');
-  if (dayBox) {
-    const allDays = Array.from({ length: daysInMonth }, (_, i) => String(i + 1).padStart(2, '0'));
-    dayBox.innerHTML =
-      `<div class="multi-actions"><span onclick="toggleAllFilter('DAY', true)">✓ Chọn tất cả</span><span onclick="toggleAllFilter('DAY', false)">✕ Bỏ tất cả</span></div>` +
-      allDays.map(d => {
-        const checked = isItemChecked(dayFilterState, d) ? 'checked' : '';
-        return `<label class="multi-item"><input type="checkbox" value="${d}" ${checked} onchange="onMultiCheckChange('DAY')"> Ngày ${d}</label>`;
-      }).join('');
-
-    const btnD = document.getElementById('btnToggleDayDrop');
-    if (btnD) {
-      if (dayFilterState === 'ALL') btnD.textContent = `☑️ Tất cả ngày ▾`;
-      else if (dayFilterState.size === 0) btnD.textContent = `⬜ Bỏ chọn ngày ▾`;
-      else btnD.textContent = `☑️ Đã chọn ${dayFilterState.size} ngày ▾`;
-    }
-  }
-
-  const weekBox = document.getElementById('weekCheckList');
-  if (weekBox) {
-    weekBox.innerHTML =
-      `<div class="multi-actions"><span onclick="toggleAllFilter('WEEK', true)">✓ Chọn tất cả</span><span onclick="toggleAllFilter('WEEK', false)">✕ Bỏ tất cả</span></div>` +
-      allWeekKeys.map(w => {
-        const checked = isItemChecked(weekFilterState, w) ? 'checked' : '';
-        return `<label class="multi-item"><input type="checkbox" value="${w}" ${checked} onchange="onMultiCheckChange('WEEK')"> Tuần ${w}</label>`;
-      }).join('');
-
-    const btnW = document.getElementById('btnToggleWeekDrop');
-    if (btnW) {
-      if (weekFilterState === 'ALL') btnW.textContent = `☑️ Tất cả tuần ▾`;
-      else if (weekFilterState.size === 0) btnW.textContent = `⬜ Bỏ chọn tuần ▾`;
-      else btnW.textContent = `☑️ Đã chọn ${weekFilterState.size} tuần ▾`;
-    }
-  }
-
-  const monthBox = document.getElementById('monthCheckList');
-  if (monthBox) {
-    const allMonths = Array.from({ length: 12 }, (_, i) => i + 1);
-    monthBox.innerHTML =
-      `<div class="multi-actions"><span onclick="toggleAllFilter('MONTH', true)">✓ Chọn tất cả</span><span onclick="toggleAllFilter('MONTH', false)">✕ Bỏ tất cả</span></div>` +
-      allMonths.map(m => {
-        const checked = isItemChecked(monthFilterState, m) ? 'checked' : '';
-        return `<label class="multi-item"><input type="checkbox" value="${m}" ${checked} onchange="onMultiCheckChange('MONTH')"> Tháng ${m} (${MONTH_NAMES[m - 1]})</label>`;
-      }).join('');
-
-    const btnM = document.getElementById('btnToggleMonthDrop');
-    if (btnM) {
-      if (monthFilterState === 'ALL') btnM.textContent = `☑️ Tất cả tháng (1-12) ▾`;
-      else if (monthFilterState.size === 0) btnM.textContent = `⬜ Bỏ chọn tháng ▾`;
-      else btnM.textContent = `☑️ Đã chọn ${monthFilterState.size} tháng ▾`;
-    }
-  }
-}
-// === KẾT THÚC KHUNG 6A ===
-// ============================================================================
-// === KHUNG 6B: SỰ KIỆN THAY ĐỔI CHECKBOX & CHỌN / BỎ TẤT CẢ                ===
-// ============================================================================
-window.onMultiCheckChange = function(type) {
-  const mapId = { DAY: '#dayCheckList', WEEK: '#weekCheckList', MONTH: '#monthCheckList' };
-  const allBoxes = Array.from(document.querySelectorAll(`${mapId[type]} input[type="checkbox"]`));
-  const checkedVals = allBoxes.filter(x => x.checked).map(x => type === 'MONTH' ? Number(x.value) : x.value);
-
-  const newState = (checkedVals.length === allBoxes.length && allBoxes.length > 0) ? 'ALL' : new Set(checkedVals);
-  if (type === 'DAY') dayFilterState = newState;
-  if (type === 'WEEK') weekFilterState = newState;
-  if (type === 'MONTH') monthFilterState = newState;
-
-  refreshAllUI(true);
-};
-
-window.toggleAllFilter = function(type, selectAll) {
-  const newState = selectAll ? 'ALL' : new Set();
-  if (type === 'DAY') dayFilterState = newState;
-  if (type === 'WEEK') weekFilterState = newState;
-  if (type === 'MONTH') monthFilterState = newState;
-
-  refreshAllUI(true);
-};
-// === KẾT THÚC KHUNG 6B ===
-// ============================================================================
-// === KHUNG 7A: KHỚP CYCLE TIME & TÍNH GIỜ CÔNG (REWORK NẰM TRONG TỔNG GIỜ)  ===
-// ============================================================================
-function getPartStdSeconds(pn, ctMode) {
-  const key = cleanKey(pn);
-  if (!key) return 0;
-
-  let rec = masterDB.cycleTimes[key];
-  if (!rec) {
-    const baseKey = key.split('-')[0];
-    rec = masterDB.cycleTimes[baseKey];
-    if (!rec) {
-      const foundKey = Object.keys(masterDB.cycleTimes).find(k => key.startsWith(k) || k.startsWith(key));
-      if (foundKey) rec = masterDB.cycleTimes[foundKey];
-    }
-  }
-
-  if (!rec) return 0;
-  if (ctMode === 'CT') return rec.ct > 0 ? rec.ct : rec.netCt;
-  return rec.netCt > 0 ? rec.netCt : rec.ct;
-}
-
-function refreshAllUI(forceRender = true) {
-  const selProject = document.getElementById('dashProjectFilter')?.value || 'ALL';
-  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
-  const selYear = parseInt(document.getElementById('dashYear')?.value, 10) || 2026;
-  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
-
-  const dayAgg = {};
-  Object.values(outputHistoryMap).forEach(tx => {
-    if (selProject !== 'ALL' && tx.project !== selProject) return;
-    if (!dayAgg[tx.prodDate]) dayAgg[tx.prodDate] = { rows: 0, qty: 0, sales: 0, stdHours: 0 };
-    dayAgg[tx.prodDate].rows++;
-    dayAgg[tx.prodDate].qty += tx.qty;
-    dayAgg[tx.prodDate].sales += tx.sales;
-
-    const secPerUnit = getPartStdSeconds(tx.partNumber, ctMode);
-    dayAgg[tx.prodDate].stdHours += (tx.qty * secPerUnit) / 3600;
-  });
-
-  const serializeState = (st) => st === 'ALL' ? 'ALL' : Array.from(st).join(',');
-  const currentSignature = JSON.stringify({
-    selProject, selMonthStr, selYear, ctMode,
-    dSel: serializeState(dayFilterState),
-    wSel: serializeState(weekFilterState),
-    mSel: serializeState(monthFilterState),
-    outCount: Object.keys(outputHistoryMap).length,
-    ctCount: Object.keys(masterDB.cycleTimes).length,
-    dirSum: Object.values(directHoursMap).reduce((a, b) => a + b, 0),
-    supSum: Object.values(supportHoursMap).reduce((a, b) => a + b, 0),
-    rtLen: rateTargetList.length,
-    actLen: actionPlans.length
-  });
-
-  if (!forceRender && currentSignature === lastRenderSignature) return;
-  lastRenderSignature = currentSignature;
-
-  const allDates = Array.from(new Set([
-    ...Object.keys(dayAgg), ...Object.keys(directHoursMap), ...Object.keys(supportHoursMap)
-  ])).filter(d => d && d.startsWith(String(selYear))).sort();
-
-  const tbodyOut = document.getElementById('tbodyOutputPreview');
-  if (tbodyOut) {
-    tbodyOut.innerHTML = Object.keys(dayAgg).sort().reverse().map(d => `
-      <tr>
-        <td><b>${d}</b></td>
-        <td>${dayAgg[d].rows}</td>
-        <td>${dayAgg[d].qty.toLocaleString()}</td>
-        <td>${dayAgg[d].sales.toFixed(1)}</td>
-      </tr>
-    `).join('');
-  }
-
-  const enrichedMap = {};
-  const enriched = allDates.map(d => {
-    const { rate, target } = getRateAndTargetForDate(d);
-    const qty = dayAgg[d] ? dayAgg[d].qty : 0;
-    const sales = dayAgg[d] ? dayAgg[d].sales : 0;
-    const stdHrs = dayAgg[d] ? dayAgg[d].stdHours : 0;
-
-    // Giờ chấm công thực tế (HC + OT) đã bao gồm thời gian làm Rework/Support
-    const totalPunchHrs = directHoursMap[d] || 0;
-    const sHrs = supportHoursMap[d] || 0;
-    // Giờ thực tế đứng chuyền sản xuất (Net Direct) = Tổng chấm công - Giờ Rework/Support
-    const netDirectHrs = Math.max(0, totalPunchHrs - sHrs);
-
-    const stdCost = stdHrs * rate;
-    const totalCost = totalPunchHrs * rate;
-    const dCost = netDirectHrs * rate;
-    const sCost = sHrs * rate;
-
-    const ltsPct = sales > 0 ? Number(((totalCost / sales) * 100).toFixed(1)) : 0;
-    const stdLtsPct = sales > 0 ? Number(((stdCost / sales) * 100).toFixed(1)) : 0;
-    const supPct = sales > 0 ? Number(((sCost / sales) * 100).toFixed(1)) : 0;
-    const dirPct = sales > 0 ? Number(((dCost / sales) * 100).toFixed(1)) : 0;
-    const effPct = netDirectHrs > 0 ? Number(((stdHrs / netDirectHrs) * 100).toFixed(1)) : 0;
-
-    const rowObj = {
-      date: d, month: d.slice(0, 7), week: getWeekNumber(d),
-      qty, sales, stdHrs,
-      dHrs: netDirectHrs,
-      totalPunchHrs,
-      sHrs, rate,
-      target: Number(target.toFixed(1)),
-      stdCost, dCost, sCost, totalCost,
-      ltsPct, stdLtsPct, supPct, dirPct, effPct
-    };
-    enrichedMap[d] = rowObj;
-    return rowObj;
-  });
-
-  updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ctMode);
-}
-// === KẾT THÚC KHUNG 7A ===
-
-// ============================================================================
-// === KHUNG 7B: CẬP NHẬT 5 THẺ KPI & VẼ BIỂU ĐỒ DAILY                       ===
-// ============================================================================
-function updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ctMode) {
-  const [dYear, dMonth] = selMonthStr.split('-').map(Number);
-  const daysInMonth = new Date(dYear, dMonth, 0).getDate();
-  const dailyLabels = Array.of();
-  const dailyLtsData = Array.of();
-  const dailySupData = Array.of();
-  const dailyTargetData = Array.of();
-  const dailyValidRows = Array.of();
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dayStr = String(day).padStart(2, '0');
-    if (!isItemChecked(dayFilterState, dayStr)) continue;
-
-    const iso = `${selMonthStr}-${dayStr}`;
-    const { target } = getRateAndTargetForDate(iso);
-    const rec = enrichedMap[iso];
-
-    dailyLabels.push(dayStr);
-    dailyTargetData.push(Number(target.toFixed(1)));
-
-    if (rec && rec.sales > 0) {
-      dailyLtsData.push(rec.ltsPct);
-      dailySupData.push(rec.supPct);
-      dailyValidRows.push(rec);
-    } else {
-      dailyLtsData.push(null);
-      dailySupData.push(null);
-    }
-  }
-
-  const sumSalesKpi = dailyValidRows.reduce((a, b) => a + b.sales, 0);
-  const sumQtyKpi = dailyValidRows.reduce((a, b) => a + b.qty, 0);
-  const sumStdHrsKpi = dailyValidRows.reduce((a, b) => a + b.stdHrs, 0);
-  const sumNetDirectCostKpi = dailyValidRows.reduce((a, b) => a + b.dCost, 0);
-  const sumSupportCostKpi = dailyValidRows.reduce((a, b) => a + b.sCost, 0);
-  const sumNetDirectHrsKpi = dailyValidRows.reduce((a, b) => a + b.dHrs, 0);
-  const sumSupportHrsKpi = dailyValidRows.reduce((a, b) => a + b.sHrs, 0);
-
-  // Tổng chi phí thực tế = Net Direct + Rework/Support (= Tổng chấm công HC + OT)
-  const totalCostKpi = sumNetDirectCostKpi + sumSupportCostKpi;
-  const weightedLts = sumSalesKpi > 0 ? Number(((totalCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
-  const weightedSup = sumSalesKpi > 0 ? Number(((sumSupportCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
-  const weightedDir = sumSalesKpi > 0 ? Number(((sumNetDirectCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
-  const weightedEff = sumNetDirectHrsKpi > 0 ? Number(((sumStdHrsKpi / sumNetDirectHrsKpi) * 100).toFixed(1)) : 0;
-  const monthTarget = Number(getRateAndTargetForDate(`${selMonthStr}-01`).target.toFixed(1));
-
-  const diffVal = Number((weightedLts - monthTarget).toFixed(1));
-  const diffHrs = Number((sumStdHrsKpi - sumNetDirectHrsKpi).toFixed(1));
-  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-
-  setTxt('kpiTargetBadge', `Target TB: ${monthTarget.toFixed(1)}%`);
-  setTxt('ringLtsTxt', `Tổng: $${totalCostKpi.toFixed(0)}`);
-  const ltsEl = document.getElementById('kpiLtsPct');
-  if (ltsEl) {
-    ltsEl.textContent = `${weightedLts.toFixed(1)}%`;
-  }
-  setTxt('kpiLtsDiff', `Lệch: ${diffVal > 0 ? '+' + diffVal.toFixed(1) : diffVal.toFixed(1)}%`);
-
-  setTxt('kpiStdHoursBadge', `Chuẩn (${ctMode}): ${sumStdHrsKpi.toFixed(1)}h`);
-  setTxt('ringEffTxt', `${weightedEff.toFixed(1)}%`);
-  const effEl = document.getElementById('kpiEffPct');
-  if (effEl) {
-    effEl.textContent = `${weightedEff.toFixed(1)}%`;
-  }
-  setTxt('kpiEffVariance', `Chênh: ${diffHrs > 0 ? '+' + diffHrs.toFixed(1) : diffHrs.toFixed(1)}h`);
-
-  setTxt('kpiPeriodBadge', selMonthStr);
-  setTxt('kpiTotalSales', `$${sumSalesKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
-  setTxt('kpiTotalQty', `${sumQtyKpi.toLocaleString()} pcs`);
-
-  setTxt('kpiDirectPctBadge', `${weightedDir.toFixed(1)}% Sales`);
-  setTxt('ringDirectTxt', `${weightedDir.toFixed(1)}%`);
-  setTxt('kpiDirectCost', `$${sumNetDirectCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
-  setTxt('kpiDirectHours', `Chạy hàng: ${sumNetDirectHrsKpi.toFixed(1)}h`);
-
-  setTxt('kpiSupportPctBadge', `${weightedSup.toFixed(1)}% Sales`);
-  setTxt('ringSupportTxt', `${weightedSup.toFixed(1)}%`);
-  setTxt('kpiSupportCost', `$${sumSupportCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
-  setTxt('kpiSupportHours', `Rework/Sup: ${sumSupportHrsKpi.toFixed(1)}h`);
-
-  setTxt('lblTargetTop', `Target: ${monthTarget.toFixed(1)}%`);
-  setTxt('lblCtModeTitle', ctMode);
-  drawLine('chartDaily', dailyLabels.concat(['YTD']), dailyLtsData.concat([weightedLts]), dailyTargetData.concat([monthTarget]), dailySupData.concat([weightedSup]));
-
-  renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, '', selYear);
-}
-// === KẾT THÚC KHUNG 7B ===
-
-// ============================================================================
-// === KHUNG 8A: HỆ SỐ PEARSON & POPUP GIẢI THÍCH CÔNG THỨC CHI TIẾT          ===
-// ============================================================================
-function computePearsonCorr(xs, ys) {
-  const n = xs.length;
-  if (n < 2) return 0;
-  const meanX = xs.reduce((a, b) => a + b, 0) / n;
-  const meanY = ys.reduce((a, b) => a + b, 0) / n;
-  let num = 0, denX = 0, denY = 0;
-  for (let i = 0; i < n; i++) {
-    const dx = xs[i] - meanX;
-    const dy = ys[i] - meanY;
-    num += dx * dy;
-    denX += dx * dx;
-    denY += dy * dy;
-  }
-  const den = Math.sqrt(denX * denY);
-  return den === 0 ? 0 : Number((num / den).toFixed(2));
-}
-
-window.openFormulaExplainModal = function() {
-  const s = latestInsightSnapshot;
-  if (!s || !s.selMonthStr) return;
-
-  document.getElementById('modalTitle').textContent = `📐 Giải Thích Công Thức & Số Liệu Phân Tích (${s.selMonthStr})`;
-  document.getElementById('modalSubtitle').textContent = `Chuẩn Cycle Time đang áp dụng: ${s.ctMode} • Giá NC: $${s.rate.toFixed(1)}/giờ • Target: ${s.target.toFixed(1)}%`;
-
-  document.getElementById('modalBodyContent').innerHTML = `
-    <div class="modal-kpi-strip">
-      <div class="m-stat"><small>1. Định mức CT (${s.ctMode})</small><b style="color:#06b6d4">${s.stdRatio.toFixed(1)}%</b></div>
-      <div class="m-stat"><small>2. Thực tế Direct</small><b style="color:#38bdf8">${s.dirRatio.toFixed(1)}%</b></div>
-      <div class="m-stat"><small>3. Thực tế Support</small><b style="color:#ec4899">${s.supRatio.toFixed(1)}%</b></div>
-      <div class="m-stat"><small>4. Tổng Labor/Sale</small><b style="color:${s.actRatio <= s.target ? '#10b981' : '#ef4444'}">${s.actRatio.toFixed(1)}%</b></div>
-    </div>
-
-    <div class="table-scroll" style="max-height:360px;">
-      <table class="styled-table">
-        <thead>
-          <tr><th>Chỉ số phân tích</th><th>Công thức tính chuẩn</th><th>Con số thực tế kỳ này</th><th>Ý nghĩa quản trị</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><b>Giờ Chuẩn (${s.ctMode})</b></td>
-            <td><code>Σ (Output × ${s.ctMode}) / 3600</code></td>
-            <td><b>${s.sumStdHrs.toFixed(1)}h</b></td>
-            <td>Tổng giờ lý thuyết cần thiết để làm ra ${s.sumQty.toLocaleString()} pcs.</td>
-          </tr>
-          <tr>
-            <td><b>Định mức Labor/Sale (Std %)</b></td>
-            <td><code>(Giờ Chuẩn × Giá NC) / Sales</code></td>
-            <td><b>$${s.sumStdCost.toFixed(1)} / $${s.sumSales.toFixed(1)} = ${s.stdRatio.toFixed(1)}%</b></td>
-            <td>Nếu <b>Std % &gt; Target (${s.target.toFixed(1)}%)</b> → Do <b>giá bán thấp / CT dài</b> ngay từ định mức.</td>
-          </tr>
-          <tr>
-            <td><b>Hiệu suất nhân công (Eff %)</b></td>
-            <td><code>(Giờ Chuẩn / Giờ Direct) × 100%</code></td>
-            <td><b>${s.sumStdHrs.toFixed(1)}h / ${s.sumDirHrs.toFixed(1)}h = ${s.effPct.toFixed(1)}%</b></td>
-            <td>Dưới 95% nghĩa là thao tác chậm, chờ hàng hoặc phát sinh OT làm đội chi phí.</td>
-          </tr>
-          <tr>
-            <td><b>Chênh lệch do Cost tăng</b></td>
-            <td><code>Thực tế (${s.actRatio.toFixed(1)}%) - Std (${s.stdRatio.toFixed(1)}%)</code></td>
-            <td><b>+${Math.max(0, s.actRatio - s.stdRatio).toFixed(1)}%</b></td>
-            <td>Gồm chênh lệch hiệu suất Direct (<b>+${Math.max(0, s.dirRatio - s.stdRatio).toFixed(1)}%</b>) + Support (<b>+${s.supRatio.toFixed(1)}%</b>).</td>
-          </tr>
-          <tr>
-            <td><b>Dự báo cuối tháng</b></td>
-            <td><code>Tổng CP lũy kế / Tổng Sales dự kiến</code></td>
-            <td><b>${s.forecastPct.toFixed(1)}%</b> (Còn ${s.remWorkDays} ngày làm việc)</td>
-            <td>Ước tính điểm chốt sổ cuối tháng nếu giữ nguyên nhịp độ hiện tại.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-  document.getElementById('drillModal')?.classList.add('open');
-};
-// === KẾT THÚC KHUNG 8A ===
-// ============================================================================
-// === BẮT ĐẦU JS 8B: CHẨN ĐOÁN CT, DỰ BÁO, GIẢI PHÁP & WEEKLY/MONTHLY       ===
-// ============================================================================
-function renderDeepInsights(enriched, selMonthStr) {
-  const box = document.getElementById('deepInsightsBox');
-  if (!box) return;
-  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
-
-  const monthRows = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && x.sales > 0);
-  if (monthRows.length === 0) {
-    box.innerHTML = `<div class="insight-item" style="grid-column:1/-1;">ℹ️ Chưa có dữ liệu sản xuất trong kỳ lọc <b>${selMonthStr}</b> để phân tích.</div>`;
-    return;
-  }
-
-  const sumSales = monthRows.reduce((a, b) => a + b.sales, 0);
-  const sumQty = monthRows.reduce((a, b) => a + b.qty, 0);
-  const sumStdHrs = monthRows.reduce((a, b) => a + b.stdHrs, 0);
-  const sumDirHrs = monthRows.reduce((a, b) => a + b.dHrs, 0);
-  const sumSupHrs = monthRows.reduce((a, b) => a + b.sHrs, 0);
-  const sumStdCost = monthRows.reduce((a, b) => a + b.stdCost, 0);
-  const sumDirCost = monthRows.reduce((a, b) => a + b.dCost, 0);
-  const sumSupCost = monthRows.reduce((a, b) => a + b.sCost, 0);
-  const sumActCost = sumDirCost + sumSupCost;
-
-  const rate = monthRows[0].rate || 3.5;
-  const target = monthRows[0].target || 7.5;
-  const stdRatio = sumSales > 0 ? (sumStdCost / sumSales) * 100 : 0;
-  const dirRatio = sumSales > 0 ? (sumDirCost / sumSales) * 100 : 0;
-  const supRatio = sumSales > 0 ? (sumSupCost / sumSales) * 100 : 0;
-  const actRatio = sumSales > 0 ? (sumActCost / sumSales) * 100 : 0;
-  const effPct = sumDirHrs > 0 ? (sumStdHrs / sumDirHrs) * 100 : 0;
-
-  const workedDays = monthRows.length;
-  const estTotalWorkDays = 26;
-  const remWorkDays = Math.max(0, estTotalWorkDays - workedDays);
-  const avgDailySales = sumSales / workedDays;
-  const avgDailyCost = sumActCost / workedDays;
-  const forecastSales = sumSales + avgDailySales * remWorkDays;
-  const forecastCost = sumActCost + avgDailyCost * remWorkDays;
-  const forecastPct = forecastSales > 0 ? (forecastCost / forecastSales) * 100 : actRatio;
-
-  latestInsightSnapshot = {
-    selMonthStr, ctMode, rate, target, sumSales, sumQty, sumStdHrs, sumDirHrs, sumSupHrs,
-    sumStdCost, stdRatio, dirRatio, supRatio, actRatio, effPct, forecastPct, remWorkDays
-  };
-
-  let rootHtml = '';
-  if (sumStdHrs <= 0) {
-    rootHtml = `⚠️ Chưa khớp được dữ liệu <b>${ctMode}</b> cho mã hàng tháng này. Hãy nạp tab <b>Cycle time</b> trong Master Data để tách nguyên nhân Giá bán vs Cost.`;
-  } else if (actRatio <= target) {
-    rootHtml = `✅ <b>ĐANG ĐẠT TARGET (${actRatio.toFixed(1)}% ≤ ${target.toFixed(1)}%):</b> Định mức ${ctMode} chiếm <b>${stdRatio.toFixed(1)}%</b>, dư biên độ an toàn <b>${(target - actRatio).toFixed(1)}%</b>.`;
-  } else {
-    const byLowPrice = Math.max(0, stdRatio - target);
-    const byHighCost = Math.max(0, actRatio - Math.max(stdRatio, target));
-    if (byLowPrice >= byHighCost) {
-      rootHtml = `⚠️ <b>Không đạt chủ yếu do GIÁ BÁN THẤP / CT DÀI:</b> Riêng định mức ${ctMode} đã chiếm <b>${stdRatio.toFixed(1)}%</b> (vượt Target <b>+${byLowPrice.toFixed(1)}%</b>).`;
-    } else {
-      rootHtml = `⚠️ <b>Không đạt chủ yếu do COST NHÂN CÔNG TĂNG (+${byHighCost.toFixed(1)}%):</b> Định mức ${ctMode} chỉ <b>${stdRatio.toFixed(1)}%</b>, đội chi phí từ hiệu suất (${effPct.toFixed(1)}%) & Support (${supRatio.toFixed(1)}%).`;
-    }
-  }
-
-  const probStatus = forecastPct <= target - 0.3
-    ? `<span style="color:#10b981;font-weight:800;">KHẢ NĂNG ĐẠT CAO (90%)</span>`
-    : (forecastPct <= target + 0.4
-      ? `<span style="color:#f59e0b;font-weight:800;">SÁT NGƯỠNG TARGET (55%)</span>`
-      : `<span style="color:#ef4444;font-weight:800;">NGUY CƠ VƯỢT TARGET (20%)</span>`);
-
-  const forecastHtml = `
-    <div>Trạng thái: ${probStatus}</div>
-    <div>Dự báo chốt tháng: <b>${forecastPct.toFixed(1)}%</b> (Target ${target.toFixed(1)}%) • Đã chạy <b>${workedDays}</b> ngày, còn ~<b>${remWorkDays}</b> ngày công.</div>
-  `;
-
-  const targetMaxCost = (target / 100) * sumSales;
-  const excessCost = sumActCost - targetMaxCost;
-  let actionHtml = '';
-  if (excessCost <= 0) {
-    const bufferHours = Math.abs(excessCost) / rate;
-    actionHtml = `🎯 <b>Duy trì nhịp hiện tại:</b> Bạn đang tiết kiệm được <b>$${Math.abs(excessCost).toFixed(1)}</b> (~<b>${bufferHours.toFixed(1)}h</b> công) so với trần Target.`;
-  } else {
-    const needCutHours = excessCost / rate;
-    const needExtraSales = (sumActCost / (target / 100)) - sumSales;
-    const cutPerRemDay = remWorkDays > 0 ? (needCutHours / remWorkDays) : needCutHours;
-    actionHtml = `💡 Để về đúng <b>${target.toFixed(1)}%</b>, cần cắt giảm <b>${needCutHours.toFixed(1)}h</b> (~<b>${cutPerRemDay.toFixed(1)}h/ngày</b> còn lại, tương đương giảm <b>${Math.ceil(cutPerRemDay / 8)} OP</b> Support/OT) hoặc tăng thêm <b>$${needExtraSales.toFixed(0)}</b> doanh thu.`;
-  }
-
-  box.innerHTML = `
-    <div class="insight-item" style="border-top: 3px solid #38bdf8;">
-      <div class="insight-head">
-        <span>🔬 1. Chẩn Đoán Gốc Rễ (${ctMode})</span>
-        <button type="button" class="btn-formula-link" onclick="openFormulaExplainModal()">📐 Cách tính</button>
-      </div>
-      <div>${rootHtml}</div>
-    </div>
-
-    <div class="insight-item" style="border-top: 3px solid #a855f7;">
-      <div class="insight-head">
-        <span>🔮 2. Dự Báo Khả Năng Đạt Target</span>
-        <button type="button" class="btn-formula-link" onclick="openFormulaExplainModal()">📊 Chi tiết</button>
-      </div>
-      ${forecastHtml}
-    </div>
-
-    <div class="insight-item" style="border-top: 3px solid #10b981;">
-      <div class="insight-head">
-        <span>🚀 3. Giải Pháp Hành Động Đạt Mục Tiêu</span>
-        <button type="button" class="btn-formula-link" onclick="jumpToAnalysisTab()">↗ Bảng phân tích</button>
-      </div>
-      <div>${actionHtml}</div>
-    </div>
-  `;
-}
-
-function renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, selSupDate, selYear) {
-  latestEnrichedCache = enriched;
-  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
-
-  // 1. Biểu đồ Weekly
-  const weekMap = {};
-  enriched.filter(x => x.sales > 0).forEach(x => {
-    const wKey = 'W' + String(x.week).padStart(2, '0');
-    if (!weekMap[wKey]) weekMap[wKey] = { sales: 0, cost: 0, target: x.target };
-    weekMap[wKey].sales += x.sales;
-    weekMap[wKey].cost += (x.dCost + x.sCost);
-    weekMap[wKey].target = x.target;
-  });
-
-  const allWeekKeys = Object.keys(weekMap).sort();
-  renderMultiCheckboxes(daysInMonth, allWeekKeys);
-
-  const displayWeekKeys = allWeekKeys.filter(w => isItemChecked(weekFilterState, w));
-  const weekVals = displayWeekKeys.map(k => Number(((weekMap[k].cost / weekMap[k].sales) * 100).toFixed(1)));
-  const weekTargets = displayWeekKeys.map(k => Number(weekMap[k].target.toFixed(1)));
-  const avgWeek = weekVals.length ? Number((weekVals.reduce((a, b) => a + b, 0) / weekVals.length).toFixed(1)) : 0;
-
-  drawLine('chartWeekly', displayWeekKeys.concat(['YTD']), weekVals.concat([avgWeek]), weekTargets.concat([monthTarget]));
-
-  // 2. Biểu đồ Monthly (12 Tháng) - Tổng hợp trực tiếp từ dữ liệu đã nạp
-  const activeYearStr = String(selYear || selMonthStr.slice(0, 4));
-  const allTwelveMonths = Array.from({ length: 12 }, (_, i) => i + 1);
-  const activeMonthNums = allTwelveMonths.filter(m => isItemChecked(monthFilterState, m));
-
-  const monthLabels = Array.of();
-  const monthLtsArr = Array.of();
-  const monthSupArr = Array.of();
-  const monthTargetArr = Array.of();
-
-  activeMonthNums.forEach(m => {
-    const mPrefix = `${activeYearStr}-${String(m).padStart(2, '0')}`;
-    const rowsM = enriched.filter(x => x.date && x.date.startsWith(mPrefix) && x.sales > 0);
-    const sumSales = rowsM.reduce((a, b) => a + b.sales, 0);
-    const sumTotalCost = rowsM.reduce((a, b) => a + b.dCost + b.sCost, 0);
-    const sumSupCost = rowsM.reduce((a, b) => a + b.sCost, 0);
-
-    monthLabels.push('T' + m);
-    monthLtsArr.push(sumSales > 0 ? Number(((sumTotalCost / sumSales) * 100).toFixed(1)) : null);
-    monthSupArr.push(sumSales > 0 ? Number(((sumSupCost / sumSales) * 100).toFixed(1)) : null);
-
-    const foundRt = rateTargetList.find(x => Number(x.year) === Number(activeYearStr) && x.month === MONTH_NAMES[m - 1]);
-    monthTargetArr.push(foundRt ? Number(Number(foundRt.target).toFixed(1)) : 7.5);
-  });
-
-  const validMLts = monthLtsArr.filter(v => v !== null && v > 0);
-  const validMSup = monthSupArr.filter(v => v !== null && v > 0);
-  const ytdMonthLts = validMLts.length ? Number((validMLts.reduce((a, b) => a + b, 0) / validMLts.length).toFixed(1)) : 0;
-  const ytdMonthSup = validMSup.length ? Number((validMSup.reduce((a, b) => a + b, 0) / validMSup.length).toFixed(1)) : 0;
-
-  drawLine('chartMonthly', monthLabels.concat(['YTD']), monthLtsArr.concat([ytdMonthLts]), monthTargetArr.concat([monthTarget]), monthSupArr.concat([ytdMonthSup]));
-
-  drawCorrelationChart(enriched, selMonthStr);
-  drawEfficiencyChart(enriched, selMonthStr);
-  renderDeepInsights(enriched, selMonthStr);
-  renderTablesAndAnalysis(enriched, selSupDate, Number(activeYearStr));
-}
-// === KẾT THÚC JS 8B ===
-
-// ============================================================================
-// === BẮT ĐẦU JS 9A: BIỂU ĐỒ TƯƠNG QUAN DOANH THU & CHI PHÍ (ĐỒNG BỘ MÀU)   ===
-// ============================================================================
-function drawCorrelationChart(enriched, selMonthStr) {
-  const canvasEl = document.getElementById('chartCorrelation');
-  if (!canvasEl) return;
-  const ctx = canvasEl.getContext('2d');
-  if (charts['chartCorrelation']) charts['chartCorrelation'].destroy();
-
-  const isDark = document.body.classList.contains('dark-mode');
-  const tickColor = isDark ? '#94a3b8' : '#475569';
-  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
-  const linePurple = isDark ? '#a855f7' : '#6366f1';
-
-  const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.sales > 0 || x.dCost + x.sCost > 0));
-  const labels = activeDays.map(x => x.date.slice(5));
-  const salesArr = activeDays.map(x => Number(x.sales.toFixed(1)));
-  const costArr = activeDays.map(x => Number((x.dCost + x.sCost).toFixed(1)));
-
-  const rVal = computePearsonCorr(salesArr, costArr);
-  const corrBadge = document.getElementById('lblCorrelationStat');
-  if (corrBadge) corrBadge.textContent = `r = ${rVal} (${rVal >= 0.7 ? 'Tương quan chặt' : 'Biến động lệch pha'})`;
-
-  charts['chartCorrelation'] = new Chart(ctx, {
-    data: {
-      labels,
-      datasets: [
-        {
-          type: 'bar',
-          label: 'Doanh thu ($)',
-          data: salesArr,
-          valueUnit: '$k',
-          labelOffsetY: -4,
-          valueColorDark: '#7dd3fc',
-          valueColorLight: '#0f766e',
-          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(13, 148, 136, 0.28)',
-          borderColor: isDark ? '#38bdf8' : '#0d9488',
-          borderWidth: 1,
-          borderRadius: 5,
-          yAxisID: 'ySales'
-        },
-        {
-          type: 'line',
-          label: 'Chi phí NC ($)',
-          data: costArr,
-          valueUnit: '$',
-          labelOffsetY: -8,
-          valueColorDark: '#d8b4fe',
-          valueColorLight: '#4338ca',
-          borderColor: linePurple,
-          backgroundColor: linePurple,
-          glowColor: 'rgba(168, 85, 247, 0.85)',
-          borderWidth: 2.3,
-          tension: 0.38,
-          pointRadius: 3.5,
-          pointBackgroundColor: linePurple,
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 1.2,
-          yAxisID: 'yCost'
-        }
-      ]
-    },
-    plugins: [neonGlowPlugin, inlineValueLabelsPlugin],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 22, right: 12, left: 6 } },
-      onClick: (evt, els) => { if (els.length) handleChartPointClick('chartDaily', labels[els[0].index]?.slice(3, 5)); },
-      plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 12, font: { size: 10.5 } } } },
-      scales: {
-        x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: 'transparent' } },
-        ySales: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: tickColor, font: { size: 10 }, callback: v => '$' + v }, grid: { color: gridColor } },
-        yCost: { type: 'linear', position: 'right', beginAtZero: true, ticks: { color: linePurple, font: { size: 10 }, callback: v => '$' + v }, grid: { drawOnChartArea: false } }
-      }
-    }
-  });
-}
-// === KẾT THÚC JS 9A ===
-
-// ============================================================================
-// === BẮT ĐẦU JS 9B: BIỂU ĐỒ GIỜ CHUẨN VS THỰC TẾ & HIỆU SUẤT (CÓ SỐ LIỆU)  ===
-// ============================================================================
-function drawEfficiencyChart(enriched, selMonthStr) {
-  const canvasEl = document.getElementById('chartEfficiency');
-  if (!canvasEl) return;
-  const ctx = canvasEl.getContext('2d');
-  if (charts['chartEfficiency']) charts['chartEfficiency'].destroy();
-
-  const isDark = document.body.classList.contains('dark-mode');
-  const tickColor = isDark ? '#94a3b8' : '#475569';
-  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
-
-  const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.stdHrs > 0 || x.dHrs > 0));
-  const labels = activeDays.map(x => x.date.slice(5));
-  const stdArr = activeDays.map(x => Number(x.stdHrs.toFixed(1)));
-  const actArr = activeDays.map(x => Number(x.dHrs.toFixed(1)));
-  const effArr = activeDays.map(x => x.effPct);
-
-  const sumStd = stdArr.reduce((a, b) => a + b, 0);
-  const sumAct = actArr.reduce((a, b) => a + b, 0);
-  const avgEff = sumAct > 0 ? ((sumStd / sumAct) * 100).toFixed(1) : '0.0';
-  const badge = document.getElementById('lblAvgEffBadge');
-  if (badge) badge.textContent = `Hiệu suất TB: ${avgEff}%`;
-
-  charts['chartEfficiency'] = new Chart(ctx, {
-    data: {
-      labels,
-      datasets: [
-        {
-          type: 'bar',
-          label: 'Giờ Chuẩn (h)',
-          data: stdArr,
-          valueUnit: 'h',
-          labelOffsetY: -4,
-          valueColorDark: '#67e8f9',
-          valueColorLight: '#0e7490',
-          backgroundColor: 'rgba(6, 182, 212, 0.45)',
-          borderColor: '#06b6d4',
-          borderWidth: 1,
-          borderRadius: 4,
-          yAxisID: 'yHrs'
-        },
-        {
-          type: 'bar',
-          label: 'Giờ Thực Tế Direct (h)',
-          data: actArr,
-          valueUnit: 'h',
-          labelOffsetY: -4,
-          valueColorDark: '#d8b4fe',
-          valueColorLight: '#6b21a8',
-          backgroundColor: 'rgba(168, 85, 247, 0.35)',
-          borderColor: '#a855f7',
-          borderWidth: 1,
-          borderRadius: 4,
-          yAxisID: 'yHrs'
-        },
-        {
-          type: 'line',
-          label: 'Hiệu suất (%)',
-          data: effArr,
-          valueUnit: '%',
-          labelOffsetY: -8,
-          valueColorDark: '#6ee7b7',
-          valueColorLight: '#047857',
-          borderColor: '#10b981',
-          backgroundColor: '#10b981',
-          borderWidth: 2.2,
-          tension: 0.35,
-          pointRadius: 3.5,
-          yAxisID: 'yEff'
-        }
-      ]
-    },
-    plugins: [inlineValueLabelsPlugin],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 22, right: 12, left: 6 } },
-      onClick: (evt, els) => { if (els.length) handleChartPointClick('chartDaily', labels[els[0].index]?.slice(3, 5)); },
-      plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 12, font: { size: 10.5 } } } },
-      scales: {
-        x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: 'transparent' } },
-        yHrs: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: tickColor, font: { size: 10 }, callback: v => v + 'h' }, grid: { color: gridColor } },
-        yEff: { type: 'linear', position: 'right', beginAtZero: true, suggestedMax: 120, ticks: { color: '#10b981', font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false } }
-      }
-    }
-  });
-}
-// === KẾT THÚC JS 9B ===
-// ============================================================================
-// === BẮT ĐẦU JS 10A: CHẾ ĐỘ SÁNG/TỐI, ĐỒNG HỒ & 5 VÒNG TRÒN DONUT          ===
+// === BẮT ĐẦU JS 11/20: CHẾ ĐỘ SÁNG/TỐI, ĐỒNG HỒ & 5 VÒNG TRÒN DONUT         ===
 // ============================================================================
 function applyThemeMode(isDark) {
   document.body.classList.toggle('dark-mode', isDark);
@@ -1497,9 +798,11 @@ function applyThemeMode(isDark) {
   if (typeof refreshAllUI === 'function') refreshAllUI(true);
 }
 
-document.getElementById('btnToggleTheme')?.addEventListener('click', () => {
-  applyThemeMode(!document.body.classList.contains('dark-mode'));
-});
+function bindThemeToggleEvent() {
+  document.getElementById('btnToggleTheme')?.addEventListener('click', () => {
+    applyThemeMode(!document.body.classList.contains('dark-mode'));
+  });
+}
 
 function updateLiveClock() {
   const now = new Date();
@@ -1537,9 +840,10 @@ function syncDonutRings() {
   setRing('ringDirect', 'ringDirectTxt', dirVal, 5);
   setRing('ringSupport', 'ringSupportTxt', supVal, 10);
 }
-// === KẾT THÚC JS 10A ===
+// === KẾT THÚC JS 11/20 ===
+
 // ============================================================================
-// === BẮT ĐẦU JS 10B: POPUP DRILL-DOWN CHI TIẾT BIỂU ĐỒ & 5 THẺ KPI          ===
+// === BẮT ĐẦU JS 12/20: POPUP DRILL-DOWN CHI TIẾT BIỂU ĐỒ & 5 THẺ KPI         ===
 // ============================================================================
 window.closeDrillModal = function() {
   document.getElementById('drillModal')?.classList.remove('open');
@@ -1663,9 +967,10 @@ window.openKpiDrilldown = function(type) {
   `;
   document.getElementById('drillModal')?.classList.add('open');
 };
-// === KẾT THÚC JS 10B ===
+// === KẾT THÚC JS 12/20 ===
+
 // ============================================================================
-// === BẮT ĐẦU JS 11A: SỔ TAY KAIZEN, ĐO LƯỜNG HIỆU QUẢ & XUẤT BÁO CÁO EXCEL  ===
+// === BẮT ĐẦU JS 13/20: SỔ TAY KAIZEN, ĐO LƯỜNG HIỆU QUẢ & XUẤT BÁO CÁO EXCEL ===
 // ============================================================================
 function saveActionsLocalAndCloud() {
   localStorage.setItem('lts_action_plans', JSON.stringify(actionPlans));
@@ -1851,13 +1156,718 @@ window.exportKaizenReportExcel = function() {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Nhat_Ky_Tracking");
   XLSX.writeFile(wb, `Bao_Cao_Kaizen_LaborToSale_${selMonthStr}.xlsx`);
 };
-// === KẾT THÚC JS 11A ===
+// === KẾT THÚC JS 13/20 ===
+
 // ============================================================================
-// === BẮT ĐẦU JS 11B: BIỂU ĐỒ PARETO & BẢNG HỖ TRỢ (ĐỒNG BỘ BỘ LỌC)          ===
+// === BẮT ĐẦU JS 14A/20: BỘ LỌC ĐA CHỌN CHECKBOX NGÀY / TUẦN / THÁNG         ===
+// ============================================================================
+function isItemChecked(state, val) {
+  if (state === 'ALL') return true;
+  return state.has(val);
+}
+
+function renderMultiCheckboxes(daysInMonth, allWeekKeys) {
+  const dayBox = document.getElementById('dayCheckList');
+  if (dayBox) {
+    const allDays = Array.from({ length: daysInMonth }, (_, i) => String(i + 1).padStart(2, '0'));
+    dayBox.innerHTML =
+      `<div class="multi-actions"><span onclick="toggleAllFilter('DAY', true)">✓ Chọn tất cả</span><span onclick="toggleAllFilter('DAY', false)">✕ Bỏ tất cả</span></div>` +
+      allDays.map(d => {
+        const checked = isItemChecked(dayFilterState, d) ? 'checked' : '';
+        return `<label class="multi-item"><input type="checkbox" value="${d}" ${checked} onchange="onMultiCheckChange('DAY')"> Ngày ${d}</label>`;
+      }).join('');
+
+    const btnD = document.getElementById('btnToggleDayDrop');
+    if (btnD) {
+      if (dayFilterState === 'ALL') btnD.textContent = `☑️ Tất cả ngày ▾`;
+      else if (dayFilterState.size === 0) btnD.textContent = `⬜ Bỏ chọn ngày ▾`;
+      else btnD.textContent = `☑️ Đã chọn ${dayFilterState.size} ngày ▾`;
+    }
+  }
+
+  const weekBox = document.getElementById('weekCheckList');
+  if (weekBox) {
+    weekBox.innerHTML =
+      `<div class="multi-actions"><span onclick="toggleAllFilter('WEEK', true)">✓ Chọn tất cả</span><span onclick="toggleAllFilter('WEEK', false)">✕ Bỏ tất cả</span></div>` +
+      allWeekKeys.map(w => {
+        const checked = isItemChecked(weekFilterState, w) ? 'checked' : '';
+        return `<label class="multi-item"><input type="checkbox" value="${w}" ${checked} onchange="onMultiCheckChange('WEEK')"> Tuần ${w}</label>`;
+      }).join('');
+
+    const btnW = document.getElementById('btnToggleWeekDrop');
+    if (btnW) {
+      if (weekFilterState === 'ALL') btnW.textContent = `☑️ Tất cả tuần ▾`;
+      else if (weekFilterState.size === 0) btnW.textContent = `⬜ Bỏ chọn tuần ▾`;
+      else btnW.textContent = `☑️ Đã chọn ${weekFilterState.size} tuần ▾`;
+    }
+  }
+
+  const monthBox = document.getElementById('monthCheckList');
+  if (monthBox) {
+    const allMonths = Array.from({ length: 12 }, (_, i) => i + 1);
+    monthBox.innerHTML =
+      `<div class="multi-actions"><span onclick="toggleAllFilter('MONTH', true)">✓ Chọn tất cả</span><span onclick="toggleAllFilter('MONTH', false)">✕ Bỏ tất cả</span></div>` +
+      allMonths.map(m => {
+        const checked = isItemChecked(monthFilterState, m) ? 'checked' : '';
+        return `<label class="multi-item"><input type="checkbox" value="${m}" ${checked} onchange="onMultiCheckChange('MONTH')"> Tháng ${m} (${MONTH_NAMES[m - 1]})</label>`;
+      }).join('');
+
+    const btnM = document.getElementById('btnToggleMonthDrop');
+    if (btnM) {
+      if (monthFilterState === 'ALL') btnM.textContent = `☑️ Tất cả tháng (1-12) ▾`;
+      else if (monthFilterState.size === 0) btnM.textContent = `⬜ Bỏ chọn tháng ▾`;
+      else btnM.textContent = `☑️ Đã chọn ${monthFilterState.size} tháng ▾`;
+    }
+  }
+}
+
+window.onMultiCheckChange = function(type) {
+  const mapId = { DAY: '#dayCheckList', WEEK: '#weekCheckList', MONTH: '#monthCheckList' };
+  const allBoxes = Array.from(document.querySelectorAll(`${mapId[type]} input[type="checkbox"]`));
+  const checkedVals = allBoxes.filter(x => x.checked).map(x => type === 'MONTH' ? Number(x.value) : x.value);
+
+  const newState = (checkedVals.length === allBoxes.length && allBoxes.length > 0) ? 'ALL' : new Set(checkedVals);
+  if (type === 'DAY') dayFilterState = newState;
+  if (type === 'WEEK') weekFilterState = newState;
+  if (type === 'MONTH') monthFilterState = newState;
+
+  refreshAllUI(true);
+};
+
+window.toggleAllFilter = function(type, selectAll) {
+  const newState = selectAll ? 'ALL' : new Set();
+  if (type === 'DAY') dayFilterState = newState;
+  if (type === 'WEEK') weekFilterState = newState;
+  if (type === 'MONTH') monthFilterState = newState;
+
+  refreshAllUI(true);
+};
+// === KẾT THÚC JS 14A/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 14B/20: TÍNH GIỜ CÔNG, refreshAllUI & CẬP NHẬT 5 THẺ KPI    ===
+// ============================================================================
+function getPartStdSeconds(pn, ctMode) {
+  const key = cleanKey(pn);
+  if (!key) return 0;
+
+  let rec = masterDB.cycleTimes[key];
+  if (!rec) {
+    const baseKey = key.split('-')[0];
+    rec = masterDB.cycleTimes[baseKey];
+    if (!rec) {
+      const foundKey = Object.keys(masterDB.cycleTimes).find(k => key.startsWith(k) || k.startsWith(key));
+      if (foundKey) rec = masterDB.cycleTimes[foundKey];
+    }
+  }
+
+  if (!rec) return 0;
+  if (ctMode === 'CT') return rec.ct > 0 ? rec.ct : rec.netCt;
+  return rec.netCt > 0 ? rec.netCt : rec.ct;
+}
+
+function refreshAllUI(forceRender = true) {
+  const selProject = document.getElementById('dashProjectFilter')?.value || 'ALL';
+  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
+  const selYear = parseInt(document.getElementById('dashYear')?.value, 10) || 2026;
+  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
+
+  const dayAgg = {};
+  Object.values(outputHistoryMap).forEach(tx => {
+    if (selProject !== 'ALL' && tx.project !== selProject) return;
+    if (!dayAgg[tx.prodDate]) dayAgg[tx.prodDate] = { rows: 0, qty: 0, sales: 0, stdHours: 0 };
+    dayAgg[tx.prodDate].rows++;
+    dayAgg[tx.prodDate].qty += tx.qty;
+    dayAgg[tx.prodDate].sales += tx.sales;
+
+    const secPerUnit = getPartStdSeconds(tx.partNumber, ctMode);
+    dayAgg[tx.prodDate].stdHours += (tx.qty * secPerUnit) / 3600;
+  });
+
+  const serializeState = (st) => st === 'ALL' ? 'ALL' : Array.from(st).join(',');
+  const currentSignature = JSON.stringify({
+    selProject, selMonthStr, selYear, ctMode,
+    dSel: serializeState(dayFilterState),
+    wSel: serializeState(weekFilterState),
+    mSel: serializeState(monthFilterState),
+    outCount: Object.keys(outputHistoryMap).length,
+    ctCount: Object.keys(masterDB.cycleTimes).length,
+    dirSum: Object.values(directHoursMap).reduce((a, b) => a + b, 0),
+    supSum: Object.values(supportHoursMap).reduce((a, b) => a + b, 0),
+    rtLen: rateTargetList.length,
+    actLen: actionPlans.length
+  });
+
+  if (!forceRender && currentSignature === lastRenderSignature) return;
+  lastRenderSignature = currentSignature;
+
+  const allDates = Array.from(new Set([
+    ...Object.keys(dayAgg), ...Object.keys(directHoursMap), ...Object.keys(supportHoursMap)
+  ])).filter(d => d && d.startsWith(String(selYear))).sort();
+
+  const tbodyOut = document.getElementById('tbodyOutputPreview');
+  if (tbodyOut) {
+    tbodyOut.innerHTML = Object.keys(dayAgg).sort().reverse().map(d => `
+      <tr>
+        <td><b>${d}</b></td>
+        <td>${dayAgg[d].rows}</td>
+        <td>${dayAgg[d].qty.toLocaleString()}</td>
+        <td>${dayAgg[d].sales.toFixed(1)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const enrichedMap = {};
+  const enriched = allDates.map(d => {
+    const { rate, target } = getRateAndTargetForDate(d);
+    const qty = dayAgg[d] ? dayAgg[d].qty : 0;
+    const sales = dayAgg[d] ? dayAgg[d].sales : 0;
+    const stdHrs = dayAgg[d] ? dayAgg[d].stdHours : 0;
+
+    const totalPunchHrs = directHoursMap[d] || 0;
+    const sHrs = supportHoursMap[d] || 0;
+    const netDirectHrs = Math.max(0, totalPunchHrs - sHrs);
+
+    const stdCost = stdHrs * rate;
+    const totalCost = totalPunchHrs * rate;
+    const dCost = netDirectHrs * rate;
+    const sCost = sHrs * rate;
+
+    const ltsPct = sales > 0 ? Number(((totalCost / sales) * 100).toFixed(1)) : 0;
+    const stdLtsPct = sales > 0 ? Number(((stdCost / sales) * 100).toFixed(1)) : 0;
+    const supPct = sales > 0 ? Number(((sCost / sales) * 100).toFixed(1)) : 0;
+    const dirPct = sales > 0 ? Number(((dCost / sales) * 100).toFixed(1)) : 0;
+    const effPct = netDirectHrs > 0 ? Number(((stdHrs / netDirectHrs) * 100).toFixed(1)) : 0;
+
+    const rowObj = {
+      date: d, month: d.slice(0, 7), week: getWeekNumber(d),
+      qty, sales, stdHrs,
+      dHrs: netDirectHrs,
+      totalPunchHrs,
+      sHrs, rate,
+      target: Number(target.toFixed(1)),
+      stdCost, dCost, sCost, totalCost,
+      ltsPct, stdLtsPct, supPct, dirPct, effPct
+    };
+    enrichedMap[d] = rowObj;
+    return rowObj;
+  });
+
+  updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ctMode);
+}
+
+function updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ctMode) {
+  const [dYear, dMonth] = selMonthStr.split('-').map(Number);
+  const daysInMonth = new Date(dYear, dMonth, 0).getDate();
+  const dailyLabels = Array.of();
+  const dailyLtsData = Array.of();
+  const dailySupData = Array.of();
+  const dailyTargetData = Array.of();
+  const dailyValidRows = Array.of();
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dayStr = String(day).padStart(2, '0');
+    if (!isItemChecked(dayFilterState, dayStr)) continue;
+
+    const iso = `${selMonthStr}-${dayStr}`;
+    const { target } = getRateAndTargetForDate(iso);
+    const rec = enrichedMap[iso];
+
+    dailyLabels.push(dayStr);
+    dailyTargetData.push(Number(target.toFixed(1)));
+
+    if (rec && rec.sales > 0) {
+      dailyLtsData.push(rec.ltsPct);
+      dailySupData.push(rec.supPct);
+      dailyValidRows.push(rec);
+    } else {
+      dailyLtsData.push(null);
+      dailySupData.push(null);
+    }
+  }
+
+  const sumSalesKpi = dailyValidRows.reduce((a, b) => a + b.sales, 0);
+  const sumQtyKpi = dailyValidRows.reduce((a, b) => a + b.qty, 0);
+  const sumStdHrsKpi = dailyValidRows.reduce((a, b) => a + b.stdHrs, 0);
+  const sumNetDirectCostKpi = dailyValidRows.reduce((a, b) => a + b.dCost, 0);
+  const sumSupportCostKpi = dailyValidRows.reduce((a, b) => a + b.sCost, 0);
+  const sumNetDirectHrsKpi = dailyValidRows.reduce((a, b) => a + b.dHrs, 0);
+  const sumSupportHrsKpi = dailyValidRows.reduce((a, b) => a + b.sHrs, 0);
+
+  const totalCostKpi = sumNetDirectCostKpi + sumSupportCostKpi;
+  const weightedLts = sumSalesKpi > 0 ? Number(((totalCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
+  const weightedSup = sumSalesKpi > 0 ? Number(((sumSupportCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
+  const weightedDir = sumSalesKpi > 0 ? Number(((sumNetDirectCostKpi / sumSalesKpi) * 100).toFixed(1)) : 0;
+  const weightedEff = sumNetDirectHrsKpi > 0 ? Number(((sumStdHrsKpi / sumNetDirectHrsKpi) * 100).toFixed(1)) : 0;
+  const monthTarget = Number(getRateAndTargetForDate(`${selMonthStr}-01`).target.toFixed(1));
+
+  const diffVal = Number((weightedLts - monthTarget).toFixed(1));
+  const diffHrs = Number((sumStdHrsKpi - sumNetDirectHrsKpi).toFixed(1));
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+  setTxt('kpiTargetBadge', `Target TB: ${monthTarget.toFixed(1)}%`);
+  setTxt('ringLtsTxt', `Tổng: $${totalCostKpi.toFixed(0)}`);
+  const ltsEl = document.getElementById('kpiLtsPct');
+  if (ltsEl) ltsEl.textContent = `${weightedLts.toFixed(1)}%`;
+  setTxt('kpiLtsDiff', `Lệch: ${diffVal > 0 ? '+' + diffVal.toFixed(1) : diffVal.toFixed(1)}%`);
+
+  setTxt('kpiStdHoursBadge', `Chuẩn (${ctMode}): ${sumStdHrsKpi.toFixed(1)}h`);
+  setTxt('ringEffTxt', `${weightedEff.toFixed(1)}%`);
+  const effEl = document.getElementById('kpiEffPct');
+  if (effEl) effEl.textContent = `${weightedEff.toFixed(1)}%`;
+  setTxt('kpiEffVariance', `Chênh: ${diffHrs > 0 ? '+' + diffHrs.toFixed(1) : diffHrs.toFixed(1)}h`);
+
+  setTxt('kpiPeriodBadge', selMonthStr);
+  setTxt('kpiTotalSales', `$${sumSalesKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
+  setTxt('kpiTotalQty', `${sumQtyKpi.toLocaleString()} pcs`);
+
+  setTxt('kpiDirectPctBadge', `${weightedDir.toFixed(1)}% Sales`);
+  setTxt('ringDirectTxt', `${weightedDir.toFixed(1)}%`);
+  setTxt('kpiDirectCost', `$${sumNetDirectCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
+  setTxt('kpiDirectHours', `Chạy hàng: ${sumNetDirectHrsKpi.toFixed(1)}h`);
+
+  setTxt('kpiSupportPctBadge', `${weightedSup.toFixed(1)}% Sales`);
+  setTxt('ringSupportTxt', `${weightedSup.toFixed(1)}%`);
+  setTxt('kpiSupportCost', `$${sumSupportCostKpi.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
+  setTxt('kpiSupportHours', `Rework/Sup: ${sumSupportHrsKpi.toFixed(1)}h`);
+
+  setTxt('lblTargetTop', `Target: ${monthTarget.toFixed(1)}%`);
+  setTxt('lblCtModeTitle', ctMode);
+  drawLine('chartDaily', dailyLabels.concat(['YTD']), dailyLtsData.concat([weightedLts]), dailyTargetData.concat([monthTarget]), dailySupData.concat([weightedSup]));
+
+  renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, '', selYear);
+}
+// === KẾT THÚC JS 14B/20 ===
+
+// ============================================================================
+// === BẮT ĐẦU JS 14C/20: HỆ SỐ PEARSON & POPUP GIẢI THÍCH CÔNG THỨC CHI TIẾT ===
+// ============================================================================
+function computePearsonCorr(xs, ys) {
+  const n = xs.length;
+  if (n < 2) return 0;
+  const meanX = xs.reduce((a, b) => a + b, 0) / n;
+  const meanY = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0, denX = 0, denY = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i] - meanX;
+    const dy = ys[i] - meanY;
+    num += dx * dy;
+    denX += dx * dx;
+    denY += dy * dy;
+  }
+  const den = Math.sqrt(denX * denY);
+  return den === 0 ? 0 : Number((num / den).toFixed(2));
+}
+
+window.openFormulaExplainModal = function() {
+  const s = latestInsightSnapshot;
+  if (!s || !s.selMonthStr) return;
+
+  document.getElementById('modalTitle').textContent = `📐 Giải Thích Công Thức & Số Liệu Phân Tích (${s.selMonthStr})`;
+  document.getElementById('modalSubtitle').textContent = `Chuẩn Cycle Time đang áp dụng: ${s.ctMode} • Giá NC: $${s.rate.toFixed(1)}/giờ • Target: ${s.target.toFixed(1)}%`;
+
+  document.getElementById('modalBodyContent').innerHTML = `
+    <div class="modal-kpi-strip">
+      <div class="m-stat"><small>1. Định mức CT (${s.ctMode})</small><b style="color:#06b6d4">${s.stdRatio.toFixed(1)}%</b></div>
+      <div class="m-stat"><small>2. Thực tế Direct</small><b style="color:#38bdf8">${s.dirRatio.toFixed(1)}%</b></div>
+      <div class="m-stat"><small>3. Thực tế Support</small><b style="color:#ec4899">${s.supRatio.toFixed(1)}%</b></div>
+      <div class="m-stat"><small>4. Tổng Labor/Sale</small><b style="color:${s.actRatio <= s.target ? '#10b981' : '#ef4444'}">${s.actRatio.toFixed(1)}%</b></div>
+    </div>
+
+    <div class="table-scroll" style="max-height:360px;">
+      <table class="styled-table">
+        <thead>
+          <tr><th>Chỉ số phân tích</th><th>Công thức tính chuẩn</th><th>Con số thực tế kỳ này</th><th>Ý nghĩa quản trị</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Giờ Chuẩn (${s.ctMode})</b></td>
+            <td><code>Σ (Output × ${s.ctMode}) / 3600</code></td>
+            <td><b>${s.sumStdHrs.toFixed(1)}h</b></td>
+            <td>Tổng giờ lý thuyết cần thiết để làm ra ${s.sumQty.toLocaleString()} pcs.</td>
+          </tr>
+          <tr>
+            <td><b>Định mức Labor/Sale (Std %)</b></td>
+            <td><code>(Giờ Chuẩn × Giá NC) / Sales</code></td>
+            <td><b>$${s.sumStdCost.toFixed(1)} / $${s.sumSales.toFixed(1)} = ${s.stdRatio.toFixed(1)}%</b></td>
+            <td>Nếu <b>Std % &gt; Target (${s.target.toFixed(1)}%)</b> → Do <b>giá bán thấp / CT dài</b> ngay từ định mức.</td>
+          </tr>
+          <tr>
+            <td><b>Hiệu suất nhân công (Eff %)</b></td>
+            <td><code>(Giờ Chuẩn / Giờ Direct) × 100%</code></td>
+            <td><b>${s.sumStdHrs.toFixed(1)}h / ${s.sumDirHrs.toFixed(1)}h = ${s.effPct.toFixed(1)}%</b></td>
+            <td>Dưới 95% nghĩa là thao tác chậm, chờ hàng hoặc phát sinh OT làm đội chi phí.</td>
+          </tr>
+          <tr>
+            <td><b>Chênh lệch do Cost tăng</b></td>
+            <td><code>Thực tế (${s.actRatio.toFixed(1)}%) - Std (${s.stdRatio.toFixed(1)}%)</code></td>
+            <td><b>+${Math.max(0, s.actRatio - s.stdRatio).toFixed(1)}%</b></td>
+            <td>Gồm chênh lệch hiệu suất Direct (<b>+${Math.max(0, s.dirRatio - s.stdRatio).toFixed(1)}%</b>) + Support (<b>+${s.supRatio.toFixed(1)}%</b>).</td>
+          </tr>
+          <tr>
+            <td><b>Dự báo cuối tháng</b></td>
+            <td><code>Tổng CP lũy kế / Tổng Sales dự kiến</code></td>
+            <td><b>${s.forecastPct.toFixed(1)}%</b> (Còn ${s.remWorkDays} ngày làm việc)</td>
+            <td>Ước tính điểm chốt sổ cuối tháng nếu giữ nguyên nhịp độ hiện tại.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('drillModal')?.classList.add('open');
+};
+// === KẾT THÚC JS 14C/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 14D/20: CHẨN ĐOÁN GỐC RỄ, DỰ BÁO & WEEKLY / MONTHLY         ===
+// ============================================================================
+function renderDeepInsights(enriched, selMonthStr) {
+  const box = document.getElementById('deepInsightsBox');
+  if (!box) return;
+  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
+
+  const monthRows = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && x.sales > 0);
+  if (monthRows.length === 0) {
+    box.innerHTML = `<div class="insight-item" style="grid-column:1/-1;">ℹ️ Chưa có dữ liệu sản xuất trong kỳ lọc <b>${selMonthStr}</b> để phân tích.</div>`;
+    return;
+  }
+
+  const sumSales = monthRows.reduce((a, b) => a + b.sales, 0);
+  const sumQty = monthRows.reduce((a, b) => a + b.qty, 0);
+  const sumStdHrs = monthRows.reduce((a, b) => a + b.stdHrs, 0);
+  const sumDirHrs = monthRows.reduce((a, b) => a + b.dHrs, 0);
+  const sumSupHrs = monthRows.reduce((a, b) => a + b.sHrs, 0);
+  const sumStdCost = monthRows.reduce((a, b) => a + b.stdCost, 0);
+  const sumDirCost = monthRows.reduce((a, b) => a + b.dCost, 0);
+  const sumSupCost = monthRows.reduce((a, b) => a + b.sCost, 0);
+  const sumActCost = sumDirCost + sumSupCost;
+
+  const rate = monthRows[0].rate || 3.5;
+  const target = monthRows[0].target || 7.5;
+  const stdRatio = sumSales > 0 ? (sumStdCost / sumSales) * 100 : 0;
+  const dirRatio = sumSales > 0 ? (sumDirCost / sumSales) * 100 : 0;
+  const supRatio = sumSales > 0 ? (sumSupCost / sumSales) * 100 : 0;
+  const actRatio = sumSales > 0 ? (sumActCost / sumSales) * 100 : 0;
+  const effPct = sumDirHrs > 0 ? (sumStdHrs / sumDirHrs) * 100 : 0;
+
+  const workedDays = monthRows.length;
+  const estTotalWorkDays = 26;
+  const remWorkDays = Math.max(0, estTotalWorkDays - workedDays);
+  const avgDailySales = sumSales / workedDays;
+  const avgDailyCost = sumActCost / workedDays;
+  const forecastSales = sumSales + avgDailySales * remWorkDays;
+  const forecastCost = sumActCost + avgDailyCost * remWorkDays;
+  const forecastPct = forecastSales > 0 ? (forecastCost / forecastSales) * 100 : actRatio;
+
+  latestInsightSnapshot = {
+    selMonthStr, ctMode, rate, target, sumSales, sumQty, sumStdHrs, sumDirHrs, sumSupHrs,
+    sumStdCost, stdRatio, dirRatio, supRatio, actRatio, effPct, forecastPct, remWorkDays
+  };
+
+  let rootHtml = '';
+  if (sumStdHrs <= 0) {
+    rootHtml = `⚠️ Chưa khớp được dữ liệu <b>${ctMode}</b> cho mã hàng tháng này. Hãy nạp tab <b>Cycle time</b> trong Master Data để tách nguyên nhân Giá bán vs Cost.`;
+  } else if (actRatio <= target) {
+    rootHtml = `✅ <b>ĐANG ĐẠT TARGET (${actRatio.toFixed(1)}% ≤ ${target.toFixed(1)}%):</b> Định mức ${ctMode} chiếm <b>${stdRatio.toFixed(1)}%</b>, dư biên độ an toàn <b>${(target - actRatio).toFixed(1)}%</b>.`;
+  } else {
+    const byLowPrice = Math.max(0, stdRatio - target);
+    const byHighCost = Math.max(0, actRatio - Math.max(stdRatio, target));
+    if (byLowPrice >= byHighCost) {
+      rootHtml = `⚠️ <b>Không đạt chủ yếu do GIÁ BÁN THẤP / CT DÀI:</b> Riêng định mức ${ctMode} đã chiếm <b>${stdRatio.toFixed(1)}%</b> (vượt Target <b>+${byLowPrice.toFixed(1)}%</b>).`;
+    } else {
+      rootHtml = `⚠️ <b>Không đạt chủ yếu do COST NHÂN CÔNG TĂNG (+${byHighCost.toFixed(1)}%):</b> Định mức ${ctMode} chỉ <b>${stdRatio.toFixed(1)}%</b>, đội chi phí từ hiệu suất (${effPct.toFixed(1)}%) & Support (${supRatio.toFixed(1)}%).`;
+    }
+  }
+
+  const probStatus = forecastPct <= target - 0.3
+    ? `<span style="color:#10b981;font-weight:800;">KHẢ NĂNG ĐẠT CAO (90%)</span>`
+    : (forecastPct <= target + 0.4
+      ? `<span style="color:#f59e0b;font-weight:800;">SÁT NGƯỠNG TARGET (55%)</span>`
+      : `<span style="color:#ef4444;font-weight:800;">NGUY CƠ VƯỢT TARGET (20%)</span>`);
+
+  const forecastHtml = `
+    <div>Trạng thái: ${probStatus}</div>
+    <div>Dự báo chốt tháng: <b>${forecastPct.toFixed(1)}%</b> (Target ${target.toFixed(1)}%) • Đã chạy <b>${workedDays}</b> ngày, còn ~<b>${remWorkDays}</b> ngày công.</div>
+  `;
+
+  const targetMaxCost = (target / 100) * sumSales;
+  const excessCost = sumActCost - targetMaxCost;
+  let actionHtml = '';
+  if (excessCost <= 0) {
+    const bufferHours = Math.abs(excessCost) / rate;
+    actionHtml = `🎯 <b>Duy trì nhịp hiện tại:</b> Bạn đang tiết kiệm được <b>$${Math.abs(excessCost).toFixed(1)}</b> (~<b>${bufferHours.toFixed(1)}h</b> công) so với trần Target.`;
+  } else {
+    const needCutHours = excessCost / rate;
+    const needExtraSales = (sumActCost / (target / 100)) - sumSales;
+    const cutPerRemDay = remWorkDays > 0 ? (needCutHours / remWorkDays) : needCutHours;
+    actionHtml = `💡 Để về đúng <b>${target.toFixed(1)}%</b>, cần cắt giảm <b>${needCutHours.toFixed(1)}h</b> (~<b>${cutPerRemDay.toFixed(1)}h/ngày</b> còn lại, tương đương giảm <b>${Math.ceil(cutPerRemDay / 8)} OP</b> Support/OT) hoặc tăng thêm <b>$${needExtraSales.toFixed(0)}</b> doanh thu.`;
+  }
+
+  box.innerHTML = `
+    <div class="insight-item" style="border-top: 3px solid #38bdf8;">
+      <div class="insight-head">
+        <span>🔬 1. Chẩn Đoán Gốc Rễ (${ctMode})</span>
+        <button type="button" class="btn-formula-link" onclick="openFormulaExplainModal()">📐 Cách tính</button>
+      </div>
+      <div>${rootHtml}</div>
+    </div>
+
+    <div class="insight-item" style="border-top: 3px solid #a855f7;">
+      <div class="insight-head">
+        <span>🔮 2. Dự Báo Khả Năng Đạt Target</span>
+        <button type="button" class="btn-formula-link" onclick="openFormulaExplainModal()">📊 Chi tiết</button>
+      </div>
+      ${forecastHtml}
+    </div>
+
+    <div class="insight-item" style="border-top: 3px solid #10b981;">
+      <div class="insight-head">
+        <span>🚀 3. Giải Pháp Hành Động Đạt Mục Tiêu</span>
+        <button type="button" class="btn-formula-link" onclick="jumpToAnalysisTab()">↗ Bảng phân tích</button>
+      </div>
+      <div>${actionHtml}</div>
+    </div>
+  `;
+}
+
+function renderWeeklyAndMonthlyCharts(enriched, daysInMonth, monthTarget, selSupDate, selYear) {
+  latestEnrichedCache = enriched;
+  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
+
+  const weekMap = {};
+  enriched.filter(x => x.sales > 0).forEach(x => {
+    const wKey = 'W' + String(x.week).padStart(2, '0');
+    if (!weekMap[wKey]) weekMap[wKey] = { sales: 0, cost: 0, target: x.target };
+    weekMap[wKey].sales += x.sales;
+    weekMap[wKey].cost += (x.dCost + x.sCost);
+    weekMap[wKey].target = x.target;
+  });
+
+  const allWeekKeys = Object.keys(weekMap).sort();
+  renderMultiCheckboxes(daysInMonth, allWeekKeys);
+
+  const displayWeekKeys = allWeekKeys.filter(w => isItemChecked(weekFilterState, w));
+  const weekVals = displayWeekKeys.map(k => Number(((weekMap[k].cost / weekMap[k].sales) * 100).toFixed(1)));
+  const weekTargets = displayWeekKeys.map(k => Number(weekMap[k].target.toFixed(1)));
+  const avgWeek = weekVals.length ? Number((weekVals.reduce((a, b) => a + b, 0) / weekVals.length).toFixed(1)) : 0;
+
+  drawLine('chartWeekly', displayWeekKeys.concat(['YTD']), weekVals.concat([avgWeek]), weekTargets.concat([monthTarget]));
+
+  const activeYearStr = String(selYear || selMonthStr.slice(0, 4));
+  const allTwelveMonths = Array.from({ length: 12 }, (_, i) => i + 1);
+  const activeMonthNums = allTwelveMonths.filter(m => isItemChecked(monthFilterState, m));
+
+  const monthLabels = Array.of();
+  const monthLtsArr = Array.of();
+  const monthSupArr = Array.of();
+  const monthTargetArr = Array.of();
+
+  activeMonthNums.forEach(m => {
+    const mPrefix = `${activeYearStr}-${String(m).padStart(2, '0')}`;
+    const rowsM = enriched.filter(x => x.date && x.date.startsWith(mPrefix) && x.sales > 0);
+    const sumSales = rowsM.reduce((a, b) => a + b.sales, 0);
+    const sumTotalCost = rowsM.reduce((a, b) => a + b.dCost + b.sCost, 0);
+    const sumSupCost = rowsM.reduce((a, b) => a + b.sCost, 0);
+
+    monthLabels.push('T' + m);
+    monthLtsArr.push(sumSales > 0 ? Number(((sumTotalCost / sumSales) * 100).toFixed(1)) : null);
+    monthSupArr.push(sumSales > 0 ? Number(((sumSupCost / sumSales) * 100).toFixed(1)) : null);
+
+    const foundRt = rateTargetList.find(x => Number(x.year) === Number(activeYearStr) && x.month === MONTH_NAMES[m - 1]);
+    monthTargetArr.push(foundRt ? Number(Number(foundRt.target).toFixed(1)) : 7.5);
+  });
+
+  const validMLts = monthLtsArr.filter(v => v !== null && v > 0);
+  const validMSup = monthSupArr.filter(v => v !== null && v > 0);
+  const ytdMonthLts = validMLts.length ? Number((validMLts.reduce((a, b) => a + b, 0) / validMLts.length).toFixed(1)) : 0;
+  const ytdMonthSup = validMSup.length ? Number((validMSup.reduce((a, b) => a + b, 0) / validMSup.length).toFixed(1)) : 0;
+
+  drawLine('chartMonthly', monthLabels.concat(['YTD']), monthLtsArr.concat([ytdMonthLts]), monthTargetArr.concat([monthTarget]), monthSupArr.concat([ytdMonthSup]));
+
+  drawCorrelationChart(enriched, selMonthStr);
+  drawEfficiencyChart(enriched, selMonthStr);
+  renderDeepInsights(enriched, selMonthStr);
+  renderTablesAndAnalysis(enriched, selSupDate, Number(activeYearStr));
+}
+// === KẾT THÚC JS 14D/20 ===
+
+// ============================================================================
+// === BẮT ĐẦU JS 15A/20: BIỂU ĐỒ TƯƠNG QUAN DOANH THU & CHI PHÍ (ĐỒNG BỘ MÀU) ===
+// ============================================================================
+function drawCorrelationChart(enriched, selMonthStr) {
+  if (typeof Chart === 'undefined') return;
+  const canvasEl = document.getElementById('chartCorrelation');
+  if (!canvasEl) return;
+  const ctx = canvasEl.getContext('2d');
+  if (charts['chartCorrelation']) charts['chartCorrelation'].destroy();
+
+  const isDark = document.body.classList.contains('dark-mode');
+  const tickColor = isDark ? '#94a3b8' : '#475569';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
+  const linePurple = isDark ? '#a855f7' : '#6366f1';
+
+  const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.sales > 0 || x.dCost + x.sCost > 0));
+  const labels = activeDays.map(x => x.date.slice(5));
+  const salesArr = activeDays.map(x => Number(x.sales.toFixed(1)));
+  const costArr = activeDays.map(x => Number((x.dCost + x.sCost).toFixed(1)));
+
+  const rVal = computePearsonCorr(salesArr, costArr);
+  const corrBadge = document.getElementById('lblCorrelationStat');
+  if (corrBadge) corrBadge.textContent = `r = ${rVal} (${rVal >= 0.7 ? 'Tương quan chặt' : 'Biến động lệch pha'})`;
+
+  charts['chartCorrelation'] = new Chart(ctx, {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Doanh thu ($)',
+          data: salesArr,
+          valueUnit: '$k',
+          labelOffsetY: -4,
+          valueColorDark: '#7dd3fc',
+          valueColorLight: '#0f766e',
+          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(13, 148, 136, 0.28)',
+          borderColor: isDark ? '#38bdf8' : '#0d9488',
+          borderWidth: 1,
+          borderRadius: 5,
+          yAxisID: 'ySales'
+        },
+        {
+          type: 'line',
+          label: 'Chi phí NC ($)',
+          data: costArr,
+          valueUnit: '$',
+          labelOffsetY: -8,
+          valueColorDark: '#d8b4fe',
+          valueColorLight: '#4338ca',
+          borderColor: linePurple,
+          backgroundColor: linePurple,
+          glowColor: 'rgba(168, 85, 247, 0.85)',
+          borderWidth: 2.3,
+          tension: 0.38,
+          pointRadius: 3.5,
+          pointBackgroundColor: linePurple,
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 1.2,
+          yAxisID: 'yCost'
+        }
+      ]
+    },
+    plugins: Array.of(neonGlowPlugin, inlineValueLabelsPlugin),
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 22, right: 12, left: 6 } },
+      onClick: (evt, els) => { if (els.length) handleChartPointClick('chartDaily', labels[els[0].index]?.slice(3, 5)); },
+      plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 12, font: { size: 10.5 } } } },
+      scales: {
+        x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: 'transparent' } },
+        ySales: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: tickColor, font: { size: 10 }, callback: v => '$' + v }, grid: { color: gridColor } },
+        yCost: { type: 'linear', position: 'right', beginAtZero: true, ticks: { color: linePurple, font: { size: 10 }, callback: v => '$' + v }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+// === KẾT THÚC JS 15A/20 ===
+
+// ============================================================================
+// === BẮT ĐẦU JS 15B/20: BIỂU ĐỒ GIỜ CHUẨN VS THỰC TẾ & HIỆU SUẤT (%)        ===
+// ============================================================================
+function drawEfficiencyChart(enriched, selMonthStr) {
+  if (typeof Chart === 'undefined') return;
+  const canvasEl = document.getElementById('chartEfficiency');
+  if (!canvasEl) return;
+  const ctx = canvasEl.getContext('2d');
+  if (charts['chartEfficiency']) charts['chartEfficiency'].destroy();
+
+  const isDark = document.body.classList.contains('dark-mode');
+  const tickColor = isDark ? '#94a3b8' : '#475569';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.08)';
+
+  const activeDays = enriched.filter(x => x.month === selMonthStr && isItemChecked(dayFilterState, x.date.slice(8, 10)) && (x.stdHrs > 0 || x.dHrs > 0));
+  const labels = activeDays.map(x => x.date.slice(5));
+  const stdArr = activeDays.map(x => Number(x.stdHrs.toFixed(1)));
+  const actArr = activeDays.map(x => Number(x.dHrs.toFixed(1)));
+  const effArr = activeDays.map(x => x.effPct);
+
+  const sumStd = stdArr.reduce((a, b) => a + b, 0);
+  const sumAct = actArr.reduce((a, b) => a + b, 0);
+  const avgEff = sumAct > 0 ? ((sumStd / sumAct) * 100).toFixed(1) : '0.0';
+  const badge = document.getElementById('lblAvgEffBadge');
+  if (badge) badge.textContent = `Hiệu suất TB: ${avgEff}%`;
+
+  charts['chartEfficiency'] = new Chart(ctx, {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Giờ Chuẩn (h)',
+          data: stdArr,
+          valueUnit: 'h',
+          labelOffsetY: -4,
+          valueColorDark: '#67e8f9',
+          valueColorLight: '#0e7490',
+          backgroundColor: 'rgba(6, 182, 212, 0.45)',
+          borderColor: '#06b6d4',
+          borderWidth: 1,
+          borderRadius: 4,
+          yAxisID: 'yHrs'
+        },
+        {
+          type: 'bar',
+          label: 'Giờ Thực Tế Direct (h)',
+          data: actArr,
+          valueUnit: 'h',
+          labelOffsetY: -4,
+          valueColorDark: '#d8b4fe',
+          valueColorLight: '#6b21a8',
+          backgroundColor: 'rgba(168, 85, 247, 0.35)',
+          borderColor: '#a855f7',
+          borderWidth: 1,
+          borderRadius: 4,
+          yAxisID: 'yHrs'
+        },
+        {
+          type: 'line',
+          label: 'Hiệu suất (%)',
+          data: effArr,
+          valueUnit: '%',
+          labelOffsetY: -8,
+          valueColorDark: '#6ee7b7',
+          valueColorLight: '#047857',
+          borderColor: '#10b981',
+          backgroundColor: '#10b981',
+          borderWidth: 2.2,
+          tension: 0.35,
+          pointRadius: 3.5,
+          yAxisID: 'yEff'
+        }
+      ]
+    },
+    plugins: Array.of(inlineValueLabelsPlugin),
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 22, right: 12, left: 6 } },
+      onClick: (evt, els) => { if (els.length) handleChartPointClick('chartDaily', labels[els[0].index]?.slice(3, 5)); },
+      plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 12, font: { size: 10.5 } } } },
+      scales: {
+        x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: 'transparent' } },
+        yHrs: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: tickColor, font: { size: 10 }, callback: v => v + 'h' }, grid: { color: gridColor } },
+        yEff: { type: 'linear', position: 'right', beginAtZero: true, suggestedMax: 120, ticks: { color: '#10b981', font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+// === KẾT THÚC JS 15B/20 ===
+
+// ============================================================================
+// === BẮT ĐẦU JS 16A/20: BIỂU ĐỒ PARETO GIỜ HỖ TRỢ / REWORK                  ===
 // ============================================================================
 var latestAnalysisContext = {};
 
 function drawSupportParetoChart(groupedEntries, activeDaysCount) {
+  if (typeof Chart === 'undefined') return;
   const canvasEl = document.getElementById('chartSupportPareto');
   if (!canvasEl) return;
   const ctx = canvasEl.getContext('2d');
@@ -1907,7 +1917,7 @@ function drawSupportParetoChart(groupedEntries, activeDaysCount) {
         }
       ]
     },
-    plugins: [inlineValueLabelsPlugin],
+    plugins: Array.of(inlineValueLabelsPlugin),
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -1923,7 +1933,11 @@ function drawSupportParetoChart(groupedEntries, activeDaysCount) {
     }
   });
 }
+// === KẾT THÚC JS 16A/20 ===
 
+// ============================================================================
+// === BẮT ĐẦU JS 16B/20: HÀM RENDER BẢNG PHÂN TÍCH & HỖ TRỢ / REWORK         ===
+// ============================================================================
 function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
   if (typeof syncDonutRings === 'function') syncDonutRings();
 
@@ -1942,7 +1956,6 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
     anaProjSel.value = anaProj;
   }
 
-  // Tính lại dữ liệu theo Project đang chọn trên Tab Phân Tích
   let baseRows = enriched;
   if (anaProj !== 'ALL') {
     const projAgg = {};
@@ -1960,8 +1973,9 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
       const q = projAgg[d].qty;
       const s = projAgg[d].sales;
       const stH = projAgg[d].stdHrs;
-      const dH = directHoursMap[d] || 0;
+      const totalPunch = directHoursMap[d] || 0;
       const sH = supportHoursMap[d] || 0;
+      const dH = Math.max(0, totalPunch - sH);
       const stC = stH * rate;
       const dC = dH * rate;
       const sC = sH * rate;
@@ -1993,7 +2007,6 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
   const daysBadge = document.getElementById('lblSupportDaysCountBadge');
   if (daysBadge) daysBadge.textContent = `Kỳ lọc: ${activeAnaDays.length} ngày SX`;
 
-  // 1. Bảng Chi Tiết Hỗ Trợ / Rework
   const supFiltered = supportDetailsList.filter(s => {
     if (!s.date.startsWith(String(selYear))) return false;
     if (dFrom && s.date < dFrom) return false;
@@ -2063,10 +2076,10 @@ function renderTablesAndAnalysis(enriched, selSupDate, selYear) {
   drawSupportParetoChart(groupedEntries, activeAnaDays.length);
   renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, shiftHrs, anaProj, ctMode);
 }
-// === KẾT THÚC JS 11B ===
+// === KẾT THÚC JS 16B/20 ===
 
 // ============================================================================
-// === BẮT ĐẦU JS 11C: BẢNG ACTION PLAN, BẢNG NGÀY & CẬP NHẬT 4 PANEL         ===
+// === BẮT ĐẦU JS 17A/20: BẢNG ACTION PLAN & BẢNG PHÂN TÍCH NGÀY              ===
 // ============================================================================
 function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, shiftHrs, anaProj, ctMode) {
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -2131,8 +2144,10 @@ function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, s
       `;
     }).join('');
   }
-
-  // Cập nhật dữ liệu 4 Panel & Lưu ngữ cảnh để giải thích khi bấm vào từng Panel
+// === KẾT THÚC JS 17A/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 17B/20: CẬP NHẬT 4 PANEL CHỈ SỐ TRÊN TAB BẢNG PHÂN TÍCH     ===
+// ============================================================================
   const validAna = anaRows.filter(r => r.sales > 0);
   const passDays = validAna.filter(r => r.ltsPct <= r.target).length;
   const passRate = validAna.length ? ((passDays / validAna.length) * 100).toFixed(1) : '0.0';
@@ -2168,9 +2183,9 @@ function renderAnalysisLowerTables(anaRows, kw, groupedEntries, sumH, sumCost, s
 
   renderKaizenMenuTab();
 }
-// === KẾT THÚC JS 11C ===
+// === KẾT THÚC JS 17B/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 11D: POPUP GIẢI THÍCH CÔNG THỨC & CHI TIẾT 4 PANEL PHÂN TÍCH ===
+// === BẮT ĐẦU JS 18A/20: POPUP GIẢI THÍCH CÔNG THỨC 4 PANEL PHÂN TÍCH (P.1)  ===
 // ============================================================================
 window.openAnalysisPanelDetail = function(panelType) {
   const c = latestAnalysisContext;
@@ -2233,7 +2248,12 @@ window.openAnalysisPanelDetail = function(panelType) {
         </table>
       </div>
     `;
-  } else if (panelType === 'STD_VS_DIR') {
+  }
+// === KẾT THÚC JS 18A/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 18B/20: POPUP GIẢI THÍCH CÔNG THỨC 4 PANEL PHÂN TÍCH (P.2)  ===
+// ============================================================================
+  else if (panelType === 'STD_VS_DIR') {
     modalTitle.textContent = `⏱️ Giải Thích Chỉ Số: Giờ Chuẩn (${c.ctMode}) vs Giờ Thực Tế Direct`;
     modalSub.textContent = scopeLabel;
     modalBody.innerHTML = `
@@ -2284,11 +2304,9 @@ window.openAnalysisPanelDetail = function(panelType) {
 
   document.getElementById('drillModal')?.classList.add('open');
 };
-// === KẾT THÚC JS 11D ===
-
-
+// === KẾT THÚC JS 18B/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 11E: VẼ SỔ TAY KAIZEN & KÍCH HOẠT MÔ PHỎNG + PARETO         ===
+// === BẮT ĐẦU JS 19A/20: SỔ TAY KAIZEN & BẢNG PARETO TOP 10 MÃ HÀNG          ===
 // ============================================================================
 function renderKaizenMenuTab() {
   const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
@@ -2362,9 +2380,71 @@ function renderKaizenMenuTab() {
   renderParetoTopParts();
   runWhatIfSimulation();
 }
-// === KẾT THÚC JS 11E ===
+
+window.renderParetoTopParts = function() {
+  const tbody = document.getElementById('tbodyParetoParts');
+  if (!tbody) return;
+
+  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
+  const selProject = document.getElementById('dashProjectFilter')?.value || 'ALL';
+  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
+  const sortBy = document.getElementById('paretoSortBy')?.value || 'COST';
+  const { rate } = getRateAndTargetForDate(`${selMonthStr}-01`);
+
+  const partMap = {};
+  Object.values(outputHistoryMap).forEach(tx => {
+    if (!tx.prodDate.startsWith(selMonthStr)) return;
+    if (selProject !== 'ALL' && tx.project !== selProject) return;
+    if (!partMap[tx.partNumber]) {
+      partMap[tx.partNumber] = { pn: tx.partNumber, project: tx.project, qty: 0, sales: 0 };
+    }
+    partMap[tx.partNumber].qty += tx.qty;
+    partMap[tx.partNumber].sales += tx.sales;
+  });
+
+  const list = Object.values(partMap).map(p => {
+    const sec = getPartStdSeconds(p.pn, ctMode);
+    const stdHrs = (p.qty * sec) / 3600;
+    const stdCost = stdHrs * rate;
+    const ratio = p.sales > 0 ? (stdCost / p.sales) * 100 : 0;
+    return { ...p, sec, stdHrs, stdCost, ratio };
+  });
+
+  const totalAllCost = list.reduce((a, b) => a + b.stdCost, 0);
+  list.sort((a, b) => sortBy === 'RATIO' ? (b.ratio - a.ratio) : (b.stdCost - a.stdCost));
+  const top10 = list.slice(0, 10);
+  const top10Cost = top10.reduce((a, b) => a + b.stdCost, 0);
+
+  const badge = document.getElementById('lblParetoTopShare');
+  if (badge) {
+    const share = totalAllCost > 0 ? ((top10Cost / totalAllCost) * 100).toFixed(1) : '0.0';
+    badge.textContent = `Top 10 chiếm ${share}% tổng chi phí chuẩn`;
+  }
+
+  tbody.innerHTML = top10.length ? top10.map((p, idx) => {
+    const sharePct = totalAllCost > 0 ? ((p.stdCost / totalAllCost) * 100).toFixed(1) : '0.0';
+    return `
+      <tr>
+        <td><b>#${idx + 1}</b></td>
+        <td>${p.project}</td>
+        <td><b>${p.pn}</b></td>
+        <td>${p.qty.toLocaleString()}</td>
+        <td>$${p.sales.toFixed(1)}</td>
+        <td>${p.sec.toFixed(1)}s</td>
+        <td>${p.stdHrs.toFixed(1)}h</td>
+        <td><b>$${p.stdCost.toFixed(1)}</b></td>
+        <td style="color:${p.ratio > 8 ? '#ef4444' : '#10b981'};font-weight:700;">${p.ratio.toFixed(1)}%</td>
+        <td>${sharePct}%</td>
+        <td>
+          <button type="button" class="btn-mini btn-accent" onclick="openActionEditorModal(null, 'Tối ưu CT mã hàng ${p.pn} (Định mức ${p.ratio.toFixed(1)}%)')">+ Giao Kaizen</button>
+        </td>
+      </tr>
+    `;
+  }).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--text-muted);">Chưa có dữ liệu sản xuất trong tháng ${selMonthStr}.</td></tr>`;
+};
+// === KẾT THÚC JS 19A/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 12A: CÔNG CỤ MÔ PHỎNG KỊCH BẢN "WHAT-IF" TRẢ LỜI SẾP      ===
+// === BẮT ĐẦU JS 19B/20: CÔNG CỤ MÔ PHỎNG KỊCH BẢN "WHAT-IF"                 ===
 // ============================================================================
 window.applyWhatIfPreset = function(mode) {
   const s = latestInsightSnapshot;
@@ -2466,74 +2546,9 @@ window.runWhatIfSimulation = function() {
     `;
   }
 };
-// === KẾT THÚC JS 12A ===
+// === KẾT THÚC JS 19B/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 12B: BẢNG PARETO TOP 10 MÃ HÀNG TỐN CHI PHÍ NHẤT            ===
-// ============================================================================
-window.renderParetoTopParts = function() {
-  const tbody = document.getElementById('tbodyParetoParts');
-  if (!tbody) return;
-
-  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
-  const selProject = document.getElementById('dashProjectFilter')?.value || 'ALL';
-  const ctMode = document.getElementById('dashCtMode')?.value || 'NET_CT';
-  const sortBy = document.getElementById('paretoSortBy')?.value || 'COST';
-  const { rate } = getRateAndTargetForDate(`${selMonthStr}-01`);
-
-  const partMap = {};
-  Object.values(outputHistoryMap).forEach(tx => {
-    if (!tx.prodDate.startsWith(selMonthStr)) return;
-    if (selProject !== 'ALL' && tx.project !== selProject) return;
-    if (!partMap[tx.partNumber]) {
-      partMap[tx.partNumber] = { pn: tx.partNumber, project: tx.project, qty: 0, sales: 0 };
-    }
-    partMap[tx.partNumber].qty += tx.qty;
-    partMap[tx.partNumber].sales += tx.sales;
-  });
-
-  const list = Object.values(partMap).map(p => {
-    const sec = getPartStdSeconds(p.pn, ctMode);
-    const stdHrs = (p.qty * sec) / 3600;
-    const stdCost = stdHrs * rate;
-    const ratio = p.sales > 0 ? (stdCost / p.sales) * 100 : 0;
-    return { ...p, sec, stdHrs, stdCost, ratio };
-  });
-
-  const totalAllCost = list.reduce((a, b) => a + b.stdCost, 0);
-  list.sort((a, b) => sortBy === 'RATIO' ? (b.ratio - a.ratio) : (b.stdCost - a.stdCost));
-  const top10 = list.slice(0, 10);
-  const top10Cost = top10.reduce((a, b) => a + b.stdCost, 0);
-
-  const badge = document.getElementById('lblParetoTopShare');
-  if (badge) {
-    const share = totalAllCost > 0 ? ((top10Cost / totalAllCost) * 100).toFixed(1) : '0.0';
-    badge.textContent = `Top 10 chiếm ${share}% tổng chi phí chuẩn`;
-  }
-
-  tbody.innerHTML = top10.length ? top10.map((p, idx) => {
-    const sharePct = totalAllCost > 0 ? ((p.stdCost / totalAllCost) * 100).toFixed(1) : '0.0';
-    return `
-      <tr>
-        <td><b>#${idx + 1}</b></td>
-        <td>${p.project}</td>
-        <td><b>${p.pn}</b></td>
-        <td>${p.qty.toLocaleString()}</td>
-        <td>$${p.sales.toFixed(1)}</td>
-        <td>${p.sec.toFixed(1)}s</td>
-        <td>${p.stdHrs.toFixed(1)}h</td>
-        <td><b>$${p.stdCost.toFixed(1)}</b></td>
-        <td style="color:${p.ratio > 8 ? '#ef4444' : '#10b981'};font-weight:700;">${p.ratio.toFixed(1)}%</td>
-        <td>${sharePct}%</td>
-        <td>
-          <button type="button" class="btn-mini btn-accent" onclick="openActionEditorModal(null, 'Tối ưu CT mã hàng ${p.pn} (Định mức ${p.ratio.toFixed(1)}%)')">+ Giao Kaizen</button>
-        </td>
-      </tr>
-    `;
-  }).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--text-muted);">Chưa có dữ liệu sản xuất trong tháng ${selMonthStr}.</td></tr>`;
-};
-// === KẾT THÚC JS 12B ===
-// ============================================================================
-// === BẮT ĐẦU JS 12C: ĐỒNG BỘ TOÀN BỘ 2 CHIỀU, SỰ KIỆN MENU & KHỞI CHẠY      ===
+// === BẮT ĐẦU JS 20A/20: ĐỒNG BỘ 2 CHIỀU & SỰ KIỆN CHUYỂN TAB MENU           ===
 // ============================================================================
 window.syncAllDataTwoWay = async function() {
   if (!appConfig.urlGas) {
@@ -2572,14 +2587,13 @@ window.syncAllDataTwoWay = async function() {
     localStorage.setItem('lts_rate_targets', JSON.stringify(rateTargetList));
     localStorage.setItem('lts_action_plans', JSON.stringify(actionPlans));
 
-    await new Promise(resolve => setTimeout(resolve, 1200));
+    await new Promise(resolve => setTimeout(resolve, 1000));
     lastRenderSignature = "";
     await pullAllFromDatabase(true);
 
     if (statusEl) statusEl.textContent = `✅ Đồng bộ xong (${new Date().toLocaleTimeString('vi-VN')})`;
   } catch (err) {
     if (statusEl) statusEl.textContent = '⚠ Lỗi đồng bộ';
-    alert('Có lỗi kết nối khi đồng bộ. Vui lòng kiểm tra lại link /exec!');
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -2588,115 +2602,136 @@ window.syncAllDataTwoWay = async function() {
   }
 };
 
-document.getElementById('btnGlobalFullSync')?.addEventListener('click', syncAllDataTwoWay);
+function bindAllNavigationAndFilterEvents() {
+  document.getElementById('btnGlobalFullSync')?.addEventListener('click', syncAllDataTwoWay);
 
-document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    btn.classList.add('active');
-    const targetTab = document.getElementById(btn.dataset.tab);
-    if (targetTab) targetTab.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const targetTab = document.getElementById(btn.dataset.tab);
+      if (targetTab) targetTab.classList.add('active');
+    });
   });
-});
 
-['anaDateFrom', 'anaDateTo', 'anaProjectFilter', 'anaStatusFilter', 'anaShiftHours'].forEach(id => {
-  document.getElementById(id)?.addEventListener('change', () => refreshAllUI(true));
-});
-document.getElementById('anaSearchInput')?.addEventListener('input', () => refreshAllUI(true));
-
-document.getElementById('btnResetAnaFilter')?.addEventListener('click', () => {
-  ['anaDateFrom', 'anaDateTo', 'anaSearchInput'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
+  ['anaDateFrom', 'anaDateTo', 'anaProjectFilter', 'anaStatusFilter', 'anaShiftHours'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => refreshAllUI(true));
   });
-  const st = document.getElementById('anaStatusFilter');
-  if (st) st.value = 'ALL';
+  document.getElementById('anaSearchInput')?.addEventListener('input', () => refreshAllUI(true));
+
+  document.getElementById('btnResetAnaFilter')?.addEventListener('click', () => {
+    ['anaDateFrom', 'anaDateTo', 'anaSearchInput'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const st = document.getElementById('anaStatusFilter');
+    if (st) st.value = 'ALL';
+    refreshAllUI(true);
+  });
+
+  ['kzCatFilter', 'kzStatusFilter'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => refreshAllUI(true));
+  });
+  document.getElementById('kzSearchInput')?.addEventListener('input', () => refreshAllUI(true));
+
+  document.getElementById('btnSyncActionsToGS')?.addEventListener('click', () => {
+    saveActionsLocalAndCloud();
+    alert('Đã đồng bộ toàn bộ Action Plan & Lịch sử Tracking lên Google Sheet (tab Action_Plans)!');
+  });
+}
+// === KẾT THÚC JS 20A/20 ===
+// ============================================================================
+// === BẮT ĐẦU JS 20B/20: DROPDOWN BỘ LỌC, XUẤT EXCEL & KHỞI CHẠY HỆ THỐNG    ===
+// ============================================================================
+function initLaborToSaleApp() {
+  if (typeof bindRateTargetEvents === 'function') bindRateTargetEvents();
+  if (typeof bindMasterDataUploadEvent === 'function') bindMasterDataUploadEvent();
+  if (typeof bindOutputUploadEvent === 'function') bindOutputUploadEvent();
+  if (typeof bindCloudPushAndClearEvents === 'function') bindCloudPushAndClearEvents();
+  if (typeof bindThemeToggleEvent === 'function') bindThemeToggleEvent();
+  bindAllNavigationAndFilterEvents();
+
+  document.getElementById('btnToggleDayDrop')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('dayCheckList')?.classList.toggle('open');
+    document.getElementById('weekCheckList')?.classList.remove('open');
+    document.getElementById('monthCheckList')?.classList.remove('open');
+  });
+
+  document.getElementById('btnToggleWeekDrop')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('weekCheckList')?.classList.toggle('open');
+    document.getElementById('dayCheckList')?.classList.remove('open');
+    document.getElementById('monthCheckList')?.classList.remove('open');
+  });
+
+  document.getElementById('btnToggleMonthDrop')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('monthCheckList')?.classList.toggle('open');
+    document.getElementById('dayCheckList')?.classList.remove('open');
+    document.getElementById('weekCheckList')?.classList.remove('open');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#dayMultiWrap')) document.getElementById('dayCheckList')?.classList.remove('open');
+    if (!e.target.closest('#weekMultiWrap')) document.getElementById('weekCheckList')?.classList.remove('open');
+    if (!e.target.closest('#monthMultiWrap')) document.getElementById('monthCheckList')?.classList.remove('open');
+  });
+
+  document.getElementById('btnResetAllFilters')?.addEventListener('click', () => {
+    dayFilterState = 'ALL';
+    weekFilterState = 'ALL';
+    monthFilterState = 'ALL';
+    const projEl = document.getElementById('dashProjectFilter');
+    if (projEl) projEl.value = 'ALL';
+    refreshAllUI(true);
+  });
+
+  document.getElementById('dashMonth')?.addEventListener('change', () => {
+    dayFilterState = 'ALL';
+    refreshAllUI(true);
+  });
+
+  ['dashProjectFilter', 'dashYear', 'dashCtMode'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => refreshAllUI(true));
+  });
+
+  const cfgInput = document.getElementById('cfgUrlGas');
+  if (cfgInput) cfgInput.value = appConfig.urlGas;
+
+  document.getElementById('btnSaveAndSync')?.addEventListener('click', () => {
+    appConfig.urlGas = (document.getElementById('cfgUrlGas')?.value || '').trim();
+    localStorage.setItem('lts_config', JSON.stringify(appConfig));
+    syncAllDataTwoWay();
+  });
+
+  document.getElementById('btnExportExcel')?.addEventListener('click', () => {
+    const ws = XLSX.utils.json_to_sheet(Object.values(outputHistoryMap));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Output_History");
+    XLSX.writeFile(wb, "Database_LaborToSale.xlsx");
+  });
+
+  const localActs = JSON.parse(localStorage.getItem('lts_action_plans') || 'null');
+  if (localActs && localActs.length > 0) actionPlans = localActs;
+
+  const dashMonthEl = document.getElementById('dashMonth');
+  if (dashMonthEl) dashMonthEl.value = new Date().toISOString().slice(0, 7);
+
+  const savedDark = localStorage.getItem('lts_dark_mode') === '1';
+  applyThemeMode(savedDark);
+
+  if (typeof loadInstantCacheOnBoot === 'function') loadInstantCacheOnBoot();
   refreshAllUI(true);
-});
 
-['kzCatFilter', 'kzStatusFilter'].forEach(id => {
-  document.getElementById(id)?.addEventListener('change', () => refreshAllUI(true));
-});
-document.getElementById('kzSearchInput')?.addEventListener('input', () => refreshAllUI(true));
+  pullAllFromDatabase(true);
+  setInterval(() => pullAllFromDatabase(false), 30000);
+}
 
-document.getElementById('btnSyncActionsToGS')?.addEventListener('click', () => {
-  saveActionsLocalAndCloud();
-  alert('Đã đồng bộ toàn bộ Action Plan & Lịch sử Tracking lên Google Sheet (tab Action_Plans)!');
-});
-
-document.getElementById('btnToggleDayDrop')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  document.getElementById('dayCheckList')?.classList.toggle('open');
-  document.getElementById('weekCheckList')?.classList.remove('open');
-  document.getElementById('monthCheckList')?.classList.remove('open');
-});
-
-document.getElementById('btnToggleWeekDrop')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  document.getElementById('weekCheckList')?.classList.toggle('open');
-  document.getElementById('dayCheckList')?.classList.remove('open');
-  document.getElementById('monthCheckList')?.classList.remove('open');
-});
-
-document.getElementById('btnToggleMonthDrop')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  document.getElementById('monthCheckList')?.classList.toggle('open');
-  document.getElementById('dayCheckList')?.classList.remove('open');
-  document.getElementById('weekCheckList')?.classList.remove('open');
-});
-
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('#dayMultiWrap')) document.getElementById('dayCheckList')?.classList.remove('open');
-  if (!e.target.closest('#weekMultiWrap')) document.getElementById('weekCheckList')?.classList.remove('open');
-  if (!e.target.closest('#monthMultiWrap')) document.getElementById('monthCheckList')?.classList.remove('open');
-});
-
-document.getElementById('btnResetAllFilters')?.addEventListener('click', () => {
-  dayFilterState = 'ALL';
-  weekFilterState = 'ALL';
-  monthFilterState = 'ALL';
-  const projEl = document.getElementById('dashProjectFilter');
-  if (projEl) projEl.value = 'ALL';
-  refreshAllUI(true);
-});
-
-document.getElementById('dashMonth')?.addEventListener('change', () => {
-  dayFilterState = 'ALL';
-  refreshAllUI(true);
-});
-
-['dashProjectFilter', 'dashYear', 'dashCtMode'].forEach(id => {
-  document.getElementById(id)?.addEventListener('change', () => refreshAllUI(true));
-});
-
-const cfgInput = document.getElementById('cfgUrlGas');
-if (cfgInput) cfgInput.value = appConfig.urlGas;
-
-document.getElementById('btnSaveAndSync')?.addEventListener('click', () => {
-  appConfig.urlGas = (document.getElementById('cfgUrlGas')?.value || '').trim();
-  localStorage.setItem('lts_config', JSON.stringify(appConfig));
-  syncAllDataTwoWay();
-});
-
-document.getElementById('btnExportExcel')?.addEventListener('click', () => {
-  const ws = XLSX.utils.json_to_sheet(Object.values(outputHistoryMap));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Output_History");
-  XLSX.writeFile(wb, "Database_LaborToSale.xlsx");
-});
-
-const localActs = JSON.parse(localStorage.getItem('lts_action_plans') || 'null');
-if (localActs && localActs.length > 0) actionPlans = localActs;
-
-const dashMonthEl = document.getElementById('dashMonth');
-if (dashMonthEl) dashMonthEl.value = new Date().toISOString().slice(0, 7);
-
-const savedDark = localStorage.getItem('lts_dark_mode') === '1';
-applyThemeMode(savedDark);
-
-pullAllFromDatabase(true);
-setInterval(() => pullAllFromDatabase(false), 30000);
-// === KẾT THÚC JS 12C ===
-
-
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initLaborToSaleApp);
+} else {
+  initLaborToSaleApp();
+}
+// === KẾT THÚC JS 20B/20 ===
