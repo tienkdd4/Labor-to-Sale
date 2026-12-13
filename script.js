@@ -689,11 +689,31 @@ const inlineValueLabelsPlugin = {
 };
 // === KẾT THÚC JS 9/20 ===
 // ============================================================================
-// === BẮT ĐẦU JS 10/20: HÀM VẼ BIỂU ĐỒ LINE & CLICK DRILL-DOWN (AN TOÀN)     ===
+// === BẮT ĐẦU JS 10/20: HÀM VẼ BIỂU ĐỒ LINE & TỰ ĐỘNG NẠP CHART.JS          ===
 // ============================================================================
+let isChartJsLoading = false;
+
+function ensureChartJsLoaded(callback) {
+  if (typeof Chart !== 'undefined') {
+    callback();
+    return;
+  }
+  if (!isChartJsLoading) {
+    isChartJsLoading = true;
+    const sc = document.createElement('script');
+    sc.src = 'https://jsdelivr.net';
+    sc.onload = () => {
+      isChartJsLoading = false;
+      if (typeof refreshAllUI === 'function') refreshAllUI(true);
+    };
+    document.head.appendChild(sc);
+  }
+  setTimeout(() => ensureChartJsLoaded(callback), 250);
+}
+
 function drawLine(id, labels, lts, targetArr, sup = null) {
   if (typeof Chart === 'undefined') {
-    setTimeout(() => drawLine(id, labels, lts, targetArr, sup), 300);
+    ensureChartJsLoaded(() => drawLine(id, labels, lts, targetArr, sup));
     return;
   }
   const canvasEl = document.getElementById(id);
@@ -796,6 +816,7 @@ function drawLine(id, labels, lts, targetArr, sup = null) {
   });
 }
 // === KẾT THÚC JS 10/20 ===
+
 // ============================================================================
 // === BẮT ĐẦU JS 11/20: CHẾ ĐỘ SÁNG/TỐI, ĐỒNG HỒ & 5 VÒNG TRÒN DONUT         ===
 // ============================================================================
