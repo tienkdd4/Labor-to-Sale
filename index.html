@@ -67,7 +67,7 @@
         <button type="button" class="theme-toggle-btn" id="btnGlobalFullSync" style="background:linear-gradient(135deg,#10b981,#059669);border-color:rgba(255,255,255,0.45);box-shadow:0 0 18px rgba(16,185,129,0.55);">
           🔄 Đồng Bộ Toàn Bộ
         </button>
-        <button type="button" class="theme-toggle-btn" id="btnToggleTheme">🌙 Dark Mode</button>
+        <button type="button" class="theme-toggle-btn" id="btnToggleTheme">☀️ Light Mode</button>
       </div>
     </div>
   </header>
@@ -76,7 +76,7 @@
   <main id="tab-dashboard" class="tab-content active">
     <div class="global-filter-card">
       <div class="filter-label">
-        <b>Bộ lọc dữ liệu</b> <span>(Chuyển đổi linh hoạt giữa định mức <b>NET_CT</b> và <b>Cycle Time (C/T)</b>)</span>
+        <b>Bộ lọc dữ liệu</b> <span>(Chuyển đổi linh hoạt giữa định mức <b>NET_CT</b>, <b>Cycle Time (C/T)</b> và <b>Hệ số lương OT/CN</b>)</span>
       </div>
       <div class="filter-controls">
         <div class="filter-chip">
@@ -110,9 +110,17 @@
 
         <div class="filter-chip" style="border-color:#10b981;">
           <span>⏱️ Chuẩn CT:</span>
-          <select id="dashCtMode" style="border:none;background:transparent;font-weight:800;padding:0;color:#10b981;">
+          <select id="dashCtMode" onchange="refreshAllUI(true)" style="border:none;background:transparent;font-weight:800;padding:0;color:#10b981;">
             <option value="NET_CT" selected>NET_CT (Đã nhân Prod)</option>
             <option value="CT">Cycle Time (C/T gốc)</option>
+          </select>
+        </div>
+
+        <div class="filter-chip" style="border-color:#f59e0b;">
+          <span>💰 Hệ số lương:</span>
+          <select id="dashOtCostMode" onchange="refreshAllUI(true)" style="border:none;background:transparent;font-weight:800;padding:0;color:#f59e0b;">
+            <option value="OT_MULT" selected>Có hệ số (OT ×1.5 | CN ×2.0)</option>
+            <option value="FLAT_1X">Đồng giá (Hệ số ×1.0)</option>
           </select>
         </div>
 
@@ -120,6 +128,7 @@
       </div>
     </div>
 <!-- === KẾT THÚC HTML 1B === -->
+
 
 
 <!-- ============================================================================ -->
@@ -823,6 +832,7 @@
   </section>
 </div>
 <!-- === KẾT THÚC HTML 6B === -->
+
 
   
 <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
