@@ -1324,11 +1324,35 @@ function updateKpisAndDailyChart(enriched, enrichedMap, selMonthStr, selYear, ct
 }
 // === KẾT THÚC JS 15/28 ===
 
-
 // ============================================================================
-// === BẮT ĐẦU JS 16/28: NHÃN SỐ LIỆU CHỐNG CHỒNG CHÉO & HÀM drawLine         ===
+// === BẮT ĐẦU JS 16/28: NHÃN SỐ LIỆU CHỐNG CHỒNG CHÉO & HIGHLIGHT CHỦ NHẬT  ===
 // ============================================================================
 var latestInsightSnapshot = {};
+
+// Plugin tự động tô dải nền mờ màu hồng cho các cột là ngày Chủ Nhật (CN)
+const sundayHighlightPlugin = {
+  id: 'sundayHighlight',
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea || !scales || !scales.x) return;
+    const labels = chart.data.labels || Array.of();
+    const isDark = document.body.classList.contains('dark-mode');
+
+    ctx.save();
+    labels.forEach((lbl, idx) => {
+      if (!String(lbl).includes('(CN)')) return;
+      const xCenter = scales.x.getPixelForTick(idx);
+      const step = labels.length > 1
+        ? Math.abs(scales.x.getPixelForTick(1) - scales.x.getPixelForTick(0))
+        : 36;
+      const bandW = Math.max(18, step * 0.82);
+
+      ctx.fillStyle = isDark ? 'rgba(244, 63, 94, 0.14)' : 'rgba(244, 63, 94, 0.10)';
+      ctx.fillRect(xCenter - bandW / 2, chartArea.top, bandW, chartArea.bottom - chartArea.top);
+    });
+    ctx.restore();
+  }
+};
 
 const customValueLabelsPlugin = {
   id: 'customValueLabels',
@@ -1401,10 +1425,25 @@ function drawLine(canvasId, labels, actualData, targetData, supData) {
   const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
   const tickColor = isDark ? '#94a3b8' : '#475569';
 
+  // Tự động gắn hậu tố "(CN)" cho các ngày Chủ Nhật trên biểu đồ Daily
+  const selMonthStr = document.getElementById('dashMonth')?.value || new Date().toISOString().slice(0, 7);
+  const displayLabels = labels.map(lbl => {
+    if (canvasId === 'chartDaily' && /^\d{2}$/.test(String(lbl))) {
+      const iso = `${selMonthStr}-${lbl}`;
+      if (typeof isSundayIsoDate === 'function' && isSundayIsoDate(iso)) {
+        return `${lbl}(CN)`;
+      }
+    }
+    return lbl;
+  });
+
+  const pointRadii = displayLabels.map(l => String(l).includes('(CN)') ? 6 : 4);
+  const pointBorderColors = displayLabels.map(l => String(l).includes('(CN)') ? '#f43f5e' : '#10b981');
+
   charts[canvasId] = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: labels,
+      labels: displayLabels,
       datasets: [
         {
           label: 'Labor / Sale (%)',
@@ -1414,8 +1453,10 @@ function drawLine(canvasId, labels, actualData, targetData, supData) {
           borderWidth: 2.5,
           tension: 0.3,
           fill: true,
-          pointRadius: 4,
-          pointHoverRadius: 6,
+          pointRadius: pointRadii,
+          pointBorderColor: pointBorderColors,
+          pointBorderWidth: 2,
+          pointHoverRadius: 7,
           spanGaps: false
         },
         {
@@ -1439,7 +1480,7 @@ function drawLine(canvasId, labels, actualData, targetData, supData) {
         }
       ]
     },
-    plugins: [customValueLabelsPlugin],
+    plugins: [sundayHighlightPlugin, customValueLabelsPlugin],
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -1448,19 +1489,25 @@ function drawLine(canvasId, labels, actualData, targetData, supData) {
       onClick: (evt, elements) => {
         if (elements && elements.length > 0 && typeof handleChartPointClick === 'function') {
           const idx = elements[0].index;
-          handleChartPointClick(canvasId, labels[idx]);
+          const cleanLbl = String(displayLabels[idx]).replace('(CN)', '');
+          handleChartPointClick(canvasId, cleanLbl);
         }
       },
       plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
       scales: {
-        x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+        x: {
+          ticks: {
+            color: (c) => String(c.tick?.label || '').includes('(CN)') ? '#f43f5e' : tickColor,
+            font: (c) => ({ size: 10, weight: String(c.tick?.label || '').includes('(CN)') ? 'bold' : 'normal' })
+          },
+          grid: { color: gridColor }
+        },
         y: { ticks: { color: tickColor, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gridColor }, beginAtZero: true }
       }
     }
   });
 }
 // === KẾT THÚC JS 16/28 ===
-
 
 
 // ============================================================================
@@ -1638,6 +1685,8 @@ function renderDeepInsights(enriched, selMonthStr) {
   `;
 }
 // === KẾT THÚC JS 17A/28 ===
+
+
 // ============================================================================
 // === BẮT ĐẦU JS 17B/28: BIỂU ĐỒ TUẦN, THÁNG & TƯƠNG QUAN / HIỆU SUẤT       ===
 // ============================================================================
@@ -1654,6 +1703,19 @@ function drawBottomTwoCharts(enriched) {
     (r.sales > 0 || r.dHrs > 0)
   );
 
+  const dayLabelsWithSun = mRows.map(r => {
+    const dNum = r.date.slice(8, 10);
+    return r.isSun ? `${dNum}(CN)` : dNum;
+  });
+
+  const xAxisSunConfig = {
+    ticks: {
+      color: (c) => String(c.tick?.label || '').includes('(CN)') ? '#f43f5e' : tickColor,
+      font: (c) => ({ size: 10, weight: String(c.tick?.label || '').includes('(CN)') ? 'bold' : 'normal' })
+    },
+    grid: { color: gridColor }
+  };
+
   const ctxCorr = document.getElementById('chartCorrelation');
   if (ctxCorr) {
     if (charts['chartCorrelation']) charts['chartCorrelation'].destroy();
@@ -1669,18 +1731,18 @@ function drawBottomTwoCharts(enriched) {
     charts['chartCorrelation'] = new Chart(ctxCorr, {
       type: 'bar',
       data: {
-        labels: mRows.map(r => r.date.slice(8, 10)),
+        labels: dayLabelsWithSun,
         datasets: [
           { label: 'Doanh thu ($)', data: xs, backgroundColor: 'rgba(56,189,248,0.75)', borderColor: '#0284c7', borderRadius: 4, yAxisID: 'y' },
           { label: 'Chi phí NC ($)', data: ys, type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2.2, tension: 0.3, pointRadius: 3.5, spanGaps: false, yAxisID: 'y1' }
         ]
       },
-      plugins: [customValueLabelsPlugin],
+      plugins: [sundayHighlightPlugin, customValueLabelsPlugin],
       options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, layout: { padding: { top: 24 } },
         plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
         scales: {
-          x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+          x: xAxisSunConfig,
           y: { position: 'left', ticks: { color: tickColor, font: { size: 10 }, callback: v => '$' + v.toLocaleString() }, grid: { color: gridColor }, beginAtZero: true },
           y1: { position: 'right', ticks: { color: '#f59e0b', font: { size: 10 }, callback: v => '$' + v.toLocaleString() }, grid: { drawOnChartArea: false }, beginAtZero: true }
         }
@@ -1701,19 +1763,19 @@ function drawBottomTwoCharts(enriched) {
     charts['chartEfficiency'] = new Chart(ctxEff, {
       type: 'bar',
       data: {
-        labels: mRows.map(r => r.date.slice(8, 10)),
+        labels: dayLabelsWithSun,
         datasets: [
           { label: 'Giờ Chuẩn (h)', data: mRows.map(r => r.stdHrs > 0 ? Number(r.stdHrs.toFixed(1)) : null), backgroundColor: 'rgba(16,185,129,0.8)', borderColor: '#059669', borderRadius: 4, yAxisID: 'y' },
           { label: 'Giờ Thực Tế (h)', data: mRows.map(r => r.dHrs > 0 ? Number(r.dHrs.toFixed(1)) : null), backgroundColor: 'rgba(100,116,139,0.65)', borderColor: '#475569', borderRadius: 4, yAxisID: 'y' },
           { label: 'Hiệu suất (%)', data: mRows.map(r => (r.sales > 0 && r.effPct > 0) ? r.effPct : null), type: 'line', borderColor: '#a855f7', backgroundColor: '#a855f7', borderWidth: 2.2, tension: 0.3, pointRadius: 3.5, spanGaps: false, yAxisID: 'y1' }
         ]
       },
-      plugins: [customValueLabelsPlugin],
+      plugins: [sundayHighlightPlugin, customValueLabelsPlugin],
       options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, layout: { padding: { top: 24 } },
         plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
         scales: {
-          x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+          x: xAxisSunConfig,
           y: { position: 'left', ticks: { color: tickColor, font: { size: 10 }, callback: v => v + 'h' }, grid: { color: gridColor }, beginAtZero: true },
           y1: { position: 'right', ticks: { color: '#a855f7', font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false }, beginAtZero: true }
         }
