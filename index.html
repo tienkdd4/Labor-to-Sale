@@ -76,7 +76,7 @@
   <main id="tab-dashboard" class="tab-content active">
     <div class="global-filter-card">
       <div class="filter-label">
-        <b>Bộ lọc dữ liệu</b> <span>(Chuyển đổi linh hoạt giữa định mức <b>NET_CT</b>, <b>Cycle Time (C/T)</b> và <b>Hệ số lương OT/CN</b>)</span>
+        <b>Bộ lọc dữ liệu</b> <span>(Chuyển đổi linh hoạt giữa định mức <b>NET_CT / C/T</b>, <b>Cách tính giờ Net / Full</b> và <b>Hệ số lương OT/CN</b>)</span>
       </div>
       <div class="filter-controls">
         <div class="filter-chip">
@@ -116,6 +116,14 @@
           </select>
         </div>
 
+        <div class="filter-chip" style="border-color:#38bdf8;">
+          <span>⏳ Giờ công:</span>
+          <select id="dashHourMode" onchange="refreshAllUI(true)" style="border:none;background:transparent;font-weight:800;padding:0;color:#38bdf8;">
+            <option value="NET_TIME" selected>Net-Time (HC 7h | OT trừ 0.5h)</option>
+            <option value="FULL_TIME">Full-Time (HC 8h | OT không trừ)</option>
+          </select>
+        </div>
+
         <div class="filter-chip" style="border-color:#f59e0b;">
           <span>💰 Hệ số lương:</span>
           <select id="dashOtCostMode" onchange="refreshAllUI(true)" style="border:none;background:transparent;font-weight:800;padding:0;color:#f59e0b;">
@@ -128,6 +136,7 @@
       </div>
     </div>
 <!-- === KẾT THÚC HTML 1B === -->
+
 
 
 
@@ -281,6 +290,7 @@
     </div>
   </div>
 <!-- === KẾT THÚC HTML 2B === -->
+  
 <!-- ============================================================================ -->
 <!-- === BẮT ĐẦU HTML 3A: NHẬP DỮ LIỆU — MASTER DATA & OUTPUT TC01              === -->
 <!-- ============================================================================ -->
@@ -317,7 +327,7 @@
       </div>
 <!-- === KẾT THÚC HTML 3A === -->
 <!-- ============================================================================ -->
-<!-- === BẮT ĐẦU HTML 3B: BẢNG GIÁ NC, DỌN DẸP & CẢNH BÁO MÃ HÀNG THIẾU GIÁ     === -->
+<!-- === BẮT ĐẦU HTML 3B: BẢNG GIÁ NC, DỌN DẸP, THIẾU GIÁ & NHÂN SỰ CÔNG ĐOẠN  === -->
 <!-- ============================================================================ -->
       <div class="panel-box">
         <div class="panel-header" style="margin-bottom:4px;">
@@ -371,7 +381,7 @@
       </div>
     </div>
 
-    <!-- KHUNG CẢNH BÁO & QUẢN LÝ MÃ HÀNG TRONG OUTPUT CHƯA CÓ ĐƠN GIÁ -->
+    <!-- MỤC 5: KHUNG CẢNH BÁO & QUẢN LÝ MÃ HÀNG TRONG OUTPUT CHƯA CÓ ĐƠN GIÁ -->
     <div class="panel-box" id="missingPriceCard" style="margin-top: 14px; border: 1px solid rgba(245, 158, 11, 0.5);">
       <div class="panel-header" style="flex-wrap: wrap; gap: 10px;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -392,7 +402,7 @@
         <button type="button" class="btn-mini btn-accent" onclick="exportMissingPricesExcel()">⬇️ Xuất Excel DS Thiếu Giá</button>
       </div>
 
-      <div class="table-scroll" style="max-height: 300px;">
+      <div class="table-scroll" style="max-height: 260px;">
         <table class="styled-table">
           <thead>
             <tr>
@@ -411,8 +421,90 @@
         </table>
       </div>
     </div>
+
+    <!-- MỤC 6: QUẢN LÝ NHÂN SỰ (ĐI LÀM, OT, VẮNG NGHỈ) & CHI PHÍ THEO CÔNG ĐOẠN -->
+    <div class="panel-box" id="hrStageCard" style="margin-top: 14px; border: 1px solid rgba(56, 189, 248, 0.45);">
+      <div class="panel-header" style="flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 18px;">👷</span>
+          <div>
+            <h3 style="margin: 0; color: #38bdf8;">6. Quản Lý Nhân Sự (Đi Làm, OT, Vắng Nghỉ) & Chi Phí Theo Công Đoạn</h3>
+            <small style="color: var(--text-muted);">Tự động đồng bộ từ Sheet Nhân sự & Tăng ca. Chi phí nhân công tự động tính theo <b>bộ lọc Hệ số lương</b> trên Dashboard.</small>
+          </div>
+        </div>
+        <span id="hrCostModeBadge" class="badge-corr">💰 Hệ số: OT ×1.5 | CN ×2.0</span>
+      </div>
+
+      <div class="filter-controls" style="margin: 10px 0;">
+        <div class="filter-chip"><span>Từ ngày:</span><input type="date" id="hrDateFrom" onchange="renderHrStagePanel()"></div>
+        <div class="filter-chip"><span>Đến ngày:</span><input type="date" id="hrDateTo" onchange="renderHrStagePanel()"></div>
+        <select id="hrStageFilter" class="filter-chip-select" onchange="renderHrStagePanel()">
+          <option value="ALL">🏭 Tất cả công đoạn</option>
+        </select>
+        <div class="filter-chip">
+          <span>🔍 Tìm nhân viên nghỉ:</span>
+          <input type="text" id="hrSearchInput" oninput="renderHrStagePanel()" placeholder="Tên, mã NV, lý do nghỉ..." style="width: 170px;">
+        </div>
+        <button type="button" class="btn-reset-all" onclick="resetHrStageFilter()">Xóa lọc</button>
+        <button type="button" class="btn-mini btn-accent" onclick="exportHrStageExcel()" style="margin-left: auto;">⬇️ Xuất Excel Nhân Sự</button>
+      </div>
+
+      <div class="modal-kpi-strip" style="margin-bottom: 12px;">
+        <div class="m-stat"><small>Tổng Lượt Đi Làm (OPs)</small><b id="hrSumPresent" style="color: #10b981;">0 lượt</b></div>
+        <div class="m-stat"><small>Tổng Lượt Tăng Ca (OT)</small><b id="hrSumOtPeople" style="color: #f59e0b;">0 lượt (0.0h)</b></div>
+        <div class="m-stat"><small>Tổng Vắng Nghỉ</small><b id="hrSumAbsent" style="color: #ef4444;">0 lượt (0.0%)</b></div>
+        <div class="m-stat"><small>Chi Phí Nhân Công (Theo hệ số)</small><b id="hrSumCost" style="color: #38bdf8;">$0.0</b></div>
+      </div>
+
+      <div style="margin-bottom: 12px;">
+        <b style="font-size: 12px;">📊 Tổng Hợp Nhân Sự & Chi Phí Theo Công Đoạn:</b>
+        <div class="table-scroll" style="max-height: 220px; margin-top: 6px;">
+          <table class="styled-table">
+            <thead>
+              <tr>
+                <th>Công đoạn</th>
+                <th>Số ngày</th>
+                <th>Đi làm (Lượt)</th>
+                <th>Leader</th>
+                <th>Vắng nghỉ</th>
+                <th>Tỷ lệ vắng</th>
+                <th>Người OT</th>
+                <th>Giờ HC (h)</th>
+                <th>Giờ OT (h)</th>
+                <th>Chi phí NC ($)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHrByStage"></tbody>
+            <tfoot id="tfootHrByStage"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <b style="font-size: 12px;">📋 Chi Tiết Nhân Sự Hàng Ngày & Ghi Chú Vắng Nghỉ:</b>
+        <div class="table-scroll" style="max-height: 260px; margin-top: 6px;">
+          <table class="styled-table">
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Thứ</th>
+                <th>Công đoạn</th>
+                <th>Đi làm</th>
+                <th>Vắng</th>
+                <th>Người OT</th>
+                <th>Giờ HC / OT</th>
+                <th>Chi phí ($)</th>
+                <th>Chi tiết nhân viên & lý do nghỉ</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHrDailyDetail"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </section>
 <!-- === KẾT THÚC HTML 3B === -->
+
 
 <!-- ============================================================================ -->
 <!-- === BẮT ĐẦU HTML 4A: TAB PHÂN TÍCH — BỘ LỌC & 4 PANEL CÓ DRILL-DOWN        === -->
@@ -832,6 +924,7 @@
   </section>
 </div>
 <!-- === KẾT THÚC HTML 6B === -->
+
 
 
   
